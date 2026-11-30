@@ -1,0 +1,16 @@
+# Secrets (không đẩy file này lên Git)
+firmware/BabyMonitor_ESP32/secrets.h
+
+# Arduino IDE / PlatformIO build & temp files
+*.bin
+*.elf
+*.map
+build/
+.pio/
+.vscode/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
