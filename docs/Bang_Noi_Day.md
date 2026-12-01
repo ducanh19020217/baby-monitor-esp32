@@ -1,6 +1,6 @@
 # Bảng nối dây và cài đặt: đèn bé bơ (ESP32-S3, cắm dây, không hàn)
 
-Chân đặt theo ESP32-S3-Zero / SuperMini. **Đối chiếu chữ in trên board của bạn** trước khi cắm: phải có chân 5V, 3V3, GND và GPIO 1, 4–13. Các bản SuperMini có thể xếp chân khác nhau.
+Chân đặt theo ESP32-S3-Zero / SuperMini. **Đối chiếu chữ in trên board của bạn** trước khi cắm: phải có chân 5V, 3V3, GND và GPIO 1–13 và **RX** (GPIO 44). Các bản SuperMini có thể xếp chân khác nhau.
 
 ## 1. Nối dây (rút điện khi cắm)
 
@@ -62,6 +62,18 @@ Chân GAIN để trống.
 | 27 | WS | GPIO **12** |
 | 28 | SD | GPIO **13** |
 
+### Màn hình số TM1637 và nút phụ
+| # | Từ | Tới |
+|:-:|---|---|
+| 29 | TM1637 VCC | Wago **C** (3V3) |
+| 30 | TM1637 GND | Wago **D** |
+| 31 | TM1637 CLK | GPIO **44** (in chữ **RX**) |
+| 32 | TM1637 DIO | GPIO **3** |
+| 33 | Nút phụ, dây 1 | GPIO **2** |
+| 34 | Nút phụ, dây 2 | Wago **C** (3V3, **không nối 5V**) |
+
+Đủ chỗ vừa khít: Wago C và D đều dùng hết 5 lỗ.
+
 Đặt mic xa loa, lỗ thu âm hướng ra ngoài về phía nôi, không bịt lỗ.
 
 ## 2. Thử từng bước
@@ -72,6 +84,7 @@ Chân GAIN để trống.
 4. Rút điện, cắm MOSFET + LED. Bấm **Đèn**.
 5. Rút điện, cắm mic. Trang web hiện `Mic: ... dB`, vỗ tay thì số phải tăng.
 6. Cắm dây chạm. Không để tay gần hột lúc cấp điện vì máy đang lấy mốc.
+7. Rút điện, cắm màn hình và nút. Ấn nút: số hiện nhiệt độ rồi độ ẩm, đèn đổi trạng thái. Hiện `----` là SHT30 chưa đọc được.
 
 Có mùi khét, linh kiện nóng rát hoặc ESP32 tự khởi động lại: **rút điện ngay**, xem lại dây 1–8.
 
@@ -83,7 +96,7 @@ Có mùi khét, linh kiện nóng rát hoặc ESP32 tự khởi động lại: *
 
 1. Copy `secrets.example.h` thành `secrets.h` và điền thông tin.
 2. Arduino IDE, core `esp32` **4.0.0**, thư viện **Blynk** 1.4.0 và **Adafruit SHT31 Library** 2.2.2 (các bản đã biên dịch đạt).
-3. Board: **ESP32S3 Dev Module**. USB CDC On Boot: **Enabled**. Flash Size: **4MB**. Partition Scheme: **Minimal SPIFFS (1.9MB APP with OTA)**.
+3. Board: **ESP32S3 Dev Module**. USB CDC On Boot: **Enabled**. Flash Size: **4MB**. Partition Scheme: **Custom** (tự dùng `partitions.csv` cạnh file `.ino`). Arduino IDE có thể báo tối đa 16MB; mức thật là **1.376.256 byte**, code hiện dùng khoảng 1.205.000. **Lần đầu phải nạp qua USB.**
 4. Không nạp được thì giữ nút BOOT khi cắm USB.
 
 ## 4. Blynk
@@ -94,19 +107,26 @@ Có mùi khét, linh kiện nóng rát hoặc ESP32 tự khởi động lại: *
 | V1 | Double | °C | | Nhiệt độ |
 | V2 | Integer | % | | Độ ẩm |
 | V4 | Integer | 0–1 | **1** | Cho phép tự động |
-| V5 | Integer | 1–3 | 1 | 1 white noise, 2 ồn trầm, 3 hộp nhạc |
+| V5 | Integer | 1–5 | 1 | Bài khi bé khóc: 1 white noise, 2 ồn trầm, 3 hộp nhạc, 4–5 nhạc tải lên |
 | V6 | Integer | 0–1 | 0 | Lệnh từ MacroDroid |
 | V7 | Integer | 0–1 | 0 | Đèn |
-| V8 | Integer | 1–100 | 10 | Độ sáng |
+| V8 | Integer | 1–100 | 30 | Độ sáng |
 | V9 | Integer | 1–100 | 40 | Âm lượng |
 | V10 | Double | 22–40 | 28 | Ngưỡng nóng |
 | V11 | Double | 10–21,9 | 20 | Ngưỡng lạnh |
 | V12 | Integer | 0–1 | 0 | Nhạc riêng |
 | V13 | Integer | 1–100 | 50 | Độ nhạy mic |
+| V14 | Integer | 0–1 | 0 | Luôn hiện số (mờ nhất) |
+| V15 | Double | 50–100 | 75 | Ngưỡng ẩm |
+| V16 | Double | 5–49 | 35 | Ngưỡng khô |
+| V17 | Integer | 1–5 | 1 | Bài khi bật tay (chạm 2 lần) |
+| V18 | Integer | 5–240 | 60 | Hẹn giờ tắt đèn/nhạc bật tay (phút) |
 
 Events, bật Push Notifications, mã phải đúng từng chữ: `be_khoc`, `be_khoc_lau`, `canh_bao_nhiet_do`, `loi_cam_bien`, `mat_dien_thoai`. Bật thêm thông báo **offline** của thiết bị.
 
-Ngưỡng 20/28°C chỉ là mặc định, hãy hỏi bác sĩ nhi mức phù hợp.
+Cảnh báo độ ẩm dùng chung mã `canh_bao_nhiet_do` vì bản Blynk miễn phí chỉ có 5 event; nhắc lại mỗi 6 giờ.
+
+Ngưỡng 20/28°C và 35/75% chỉ là mặc định, hãy hỏi bác sĩ nhi mức phù hợp.
 
 ## 5. Camera Tapo + MacroDroid (không bắt buộc)
 
@@ -124,19 +144,31 @@ Hai lệnh trùng nhau không sao. Trang điều khiển trong nhà: `http://IP/
 
 ## 6. Cách dùng
 
-| Thao tác trên hột | Kết quả |
+| Thao tác | Kết quả |
 |---|---|
 | Chạm 1 lần | Bật/tắt riêng đèn |
 | Chạm 2 lần | Bật/tắt riêng nhạc |
-| Giữ từ 1 giây | Chỉnh độ sáng, lần giữ sau đổi chiều |
+| Giữ hột từ 1 giây | Chỉnh độ sáng, lần giữ sau đổi chiều |
+| Giữ nút phụ từ 1 giây | Chỉ xem số, không đổi đèn |
+
+Chạm 1 lần và 2 lần dùng được trên cả hột và nút phụ. Mỗi thao tác đều hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt.
+Bật đèn bằng chạm không sáng quá 60%; muốn sáng hơn thì giữ hột hoặc chỉnh trên app.
 
 - Dỗ bé 10 phút, khóc tiếp thì kéo dài tối đa 25 phút, rồi nghỉ 5 phút.
 - Nhạc phát 2 phút thì nhỏ dần để nghe 12 giây; còn khóc thì dỗ tiếp. Trong lúc nhạc kêu, mic không nghe.
 - Dừng dỗ bé trên app/web: khóa tự động 15 phút. Tắt cả đèn lẫn nhạc trên hột trong lượt dỗ cũng vậy.
-- Đèn hoặc nhạc bật tay tự tắt sau 60 phút.
+- Đèn hoặc nhạc bật tay tự tắt sau 60 phút, đổi được trên web hoặc V18.
 - Cài đặt thời gian nằm ở đầu `control.h`.
 
-## 7. An toàn
+## 7. Cài nhạc của bạn
+
+1. Điện thoại vào cùng WiFi nhà, mở `http://IP/?key=KHOA`.
+2. Mục **Nhạc của bạn**: chọn Bài 4 hoặc 5, chọn file (MP3, M4A, ghi âm), bấm **Tải lên đèn**. Trình duyệt tự nén và cân mức âm.
+3. Mục **Âm thanh**: chọn bài khi bé khóc, bài khi chạm 2 lần, âm lượng, giờ tự tắt.
+
+Tổng khoảng **2,5 phút** cho cả hai bài, dài hơn sẽ bị cắt; bài tự lặp lại. Muốn thay bài khi gần đầy thì xóa bài cũ trước. Trong lúc tải lên nhạc tạm ngừng, đèn vẫn chạy. Bài bị xóa hoặc hỏng thì máy dùng white noise.
+
+## 8. An toàn
 
 - Đặt cách nôi ít nhất 1m, dây ngoài tầm với của bé. Đây là đèn, không phải đồ chơi.
 - Đo âm lượng tại chỗ bé nằm, giữ dưới khoảng 50 dB. Nếu còn to, giảm `VOL_MAX`.

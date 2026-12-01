@@ -1,0 +1,341 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô phỏng bé bơ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+/* VOICE everyday, êm
+   IDEA căn phòng ban đêm, chiếc đèn bé bơ chạm được
+   PICTURE phòng ngủ với đèn sáng thật theo logic firmware; dưới là sơ đồ dây sáng theo
+   COLOUR xanh bơ đậm, kem ruột bơ, cam hột, xanh đêm cho cảnh
+   TYPE Baloo 2 + Be Vietnam Pro
+   LAYOUT laptop: cảnh trái, điều khiển phải; điện thoại: tiêu đề, cảnh, điều khiển */
+:root{color-scheme:light dark;--bg:light-dark(#f4f0c9,#1b2413);--panel:light-dark(#fffdf0,#26321b);--ink:light-dark(#22331a,#eef0d2);--soft:light-dark(#4d5c3c,#b9c29c);--line:light-dark(#b9b98a,#4b5a38);--green:light-dark(#3f6b24,#93c65a);--on:light-dark(#fff,#16200d);--pit:#e8862a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.1;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4vw,42px)}
+h2{font-size:clamp(26px,3vw,34px)}
+p{margin:0;max-width:70ch}
+.band{padding-block:24px 36px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:auto}
+.sim{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;margin-top:14px;align-items:start}
+.stage{background:#121a33;border-radius:18px;overflow:hidden;position:relative;display:flex}
+.stage svg{width:100%;height:auto;display:block}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px "Be Vietnam Pro",sans-serif;min-height:44px;padding:6px 14px;border:1.5px solid var(--green);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--green) 15%,transparent)}
+button[aria-pressed=true]{background:var(--green);color:var(--on)}
+button.cry{border-color:var(--pit)}
+button.cry[aria-pressed=true]{background:#b8560c;color:#fff;border-color:#b8560c}
+:focus-visible{outline:3px solid var(--pit);outline-offset:2px}
+label.sl{display:grid;grid-template-columns:104px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:15px}
+label.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--pit)}
+select{font:16px "Be Vietnam Pro",sans-serif;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;width:100%}
+.state{font-size:15px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:2px}
+.state b{font-weight:600}
+.log{margin:0;padding:0;list-style:none;font-size:14px;height:112px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px}
+.log li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px}
+.log time{color:var(--soft);font-variant-numeric:tabular-nums}
+.hint{font-size:15px;color:var(--soft);margin-top:10px}
+#pit{cursor:pointer;touch-action:none;outline:none}
+#pit:focus-visible circle{stroke:#fff;stroke-width:4}
+.wirehead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+#wires{width:100%;min-width:1000px;height:auto;display:block}
+#wires text{font:600 14px "Be Vietnam Pro",sans-serif;fill:var(--ink)}
+#wires .pin{font-size:13px;font-weight:400}
+.box{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.wago{fill:light-dark(#fff,#3a4a2a);stroke:var(--ink);stroke-width:2}
+.w{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}
+.wg.off{opacity:.1}
+.wg.old{opacity:.5}
+.wg.pick .w{stroke-width:8}
+.wg.live .w{stroke-dasharray:10 8;animation:run .6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-18}}
+@media(prefers-reduced-motion:reduce){.wg.live .w{animation:none}}
+.bd{fill:var(--panel);stroke:var(--ink);stroke-width:1.2}
+#wires .bt{font-size:13px;text-anchor:middle}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:16px 0 0;padding:0;list-style:none}
+.list li{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;min-height:44px;padding-block:4px}
+.list li.pick{background:color-mix(in srgb,var(--pit) 25%,transparent)}
+.list li[hidden]{display:none}
+.list input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.list .n{flex:none;min-width:34px;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid var(--ink)}
+.warn{margin-top:14px;padding:12px 16px;border-radius:12px;background:light-dark(#ffe0b8,#5a3510);color:light-dark(#4a2400,#ffe6c7);max-width:none}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.list{grid-template-columns:minmax(0,1fr)}.band{padding-block:16px 24px}}
+</style>
+
+<section class="band"><div class="in">
+<h1>Bé bơ lúc sáng và lúc tắt</h1>
+<div class="sim">
+<div><div class="stage">
+<svg viewBox="0 0 760 480" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Phòng ngủ ban đêm: nôi bên trái, đèn bé bơ bên phải">
+<defs>
+<radialGradient id="gRoom"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".85"/><stop offset=".45" stop-color="#ff9d3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff9d3d" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBody" cx=".5" cy=".6"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#b6e05c"/></radialGradient>
+<radialGradient id="gPit"><stop offset="0" stop-color="#fff3c4"/><stop offset=".6" stop-color="#ffb03b"/><stop offset="1" stop-color="#f0801a"/></radialGradient>
+<clipPath id="cf"><rect x="0" y="0" width="360" height="304"/></clipPath>
+</defs>
+<rect width="760" height="480" fill="#121a33"/>
+<rect x="60" y="46" width="130" height="130" rx="8" fill="#24356b" stroke="#0b1024" stroke-width="8"/>
+<circle cx="152" cy="84" r="20" fill="#f3ecc0"/><circle cx="144" cy="79" r="18" fill="#24356b"/>
+<path d="M125 46V176M60 111H190" stroke="#0b1024" stroke-width="6"/>
+<rect y="428" width="760" height="52" fill="#0d1327"/>
+<rect id="warm" width="760" height="480" fill="#ff9a3c" opacity="0"/>
+<circle id="room" cx="560" cy="225" r="420" fill="url(#gRoom)" opacity="0"/>
+<g stroke-linecap="round">
+<rect x="46" y="330" width="250" height="60" fill="#3a3550"/>
+<path d="M62 352Q90 300 210 322Q280 330 284 366H62Z" fill="#6f7fb0"/>
+<circle cx="90" cy="318" r="30" fill="#e7b48f"/>
+<path id="eyes" d="M76 314q5 5 10 0M94 314q5 5 10 0" fill="none" stroke="#4a2a1a" stroke-width="3"/>
+<path id="mouth" d="M85 328q5 4 10 0" fill="none" stroke="#4a2a1a" stroke-width="3"/>
+<path d="M40 300V440M300 300V440M40 388H300M40 345H300" stroke="#8a7560" stroke-width="10" fill="none"/>
+<path d="M72 345V388M104 345V388M136 345V388M168 345V388M200 345V388M232 345V388M264 345V388" stroke="#8a7560" stroke-width="6"/>
+<g id="cry" hidden fill="none" stroke="#ffd27a" stroke-width="5"><path d="M128 300q10 16 0 34M144 290q18 26 0 54M160 280q26 36 0 74"/></g>
+</g>
+<rect x="420" y="428" width="290" height="14" rx="4" fill="#5d4330"/><path d="M446 442V480M684 442V480" stroke="#4a3424" stroke-width="14"/>
+<g transform="translate(385 28)">
+<g id="notes" hidden fill="#ffe6a8" font-size="34"><text x="292" y="90">♪</text><text x="318" y="140">♫</text><text x="40" y="110">♪</text></g>
+<path d="M97.500 304A109.500 109.500 0 0 1 78.300 191.500L129.800 62A54 54 0 0 1 230.200 62L281.700 191.500A109.500 109.500 0 0 1 262.500 304Z" fill="#33501f"/>
+<path id="bodyLit" d="M97.500 304A109.500 109.500 0 0 1 78.300 191.500L129.800 62A54 54 0 0 1 230.200 62L281.700 191.500A109.500 109.500 0 0 1 262.500 304Z" fill="url(#gBody)" opacity="0"/>
+<path d="M113 296A92.700 92.700 0 0 1 97.500 189.600L158.500 71A24.200 24.200 0 0 1 201.500 71L262.500 189.600A92.700 92.700 0 0 1 247 296Z" fill="#8b8763"/>
+<path id="faceLit" d="M113 296A92.700 92.700 0 0 1 97.500 189.600L158.500 71A24.200 24.200 0 0 1 201.500 71L262.500 189.600A92.700 92.700 0 0 1 247 296Z" fill="#fff6c9" opacity="0"/>
+<g fill="none" stroke="#2c170b" stroke-width="5.400" stroke-linecap="round"><path d="M142 131.400A13 13 0 0 0 166.400 131.400M193.600 131.400A13 13 0 0 0 218 131.400M169.400 152A13.800 13.800 0 0 0 190.600 152"/></g>
+<ellipse cx="180" cy="139" rx="4.700" ry="3.600" fill="#2c170b"/>
+<g id="pit" role="button" tabindex="0" aria-label="Hột: chạm bật tắt đèn, chạm hai lần bật tắt nhạc, giữ để chỉnh sáng"><circle cx="180" cy="217" r="43.500" fill="#7d431a"/><circle id="pitLit" cx="180" cy="217" r="43.500" fill="url(#gPit)" opacity="0"/></g>
+<g fill="none" stroke="#2c4619" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><path d="M84 181L82.500 199L112 212M276 181L277.500 199L248 212"/></g>
+<g fill="#2c4619" clip-path="url(#cf)"><ellipse cx="144" cy="300" rx="22" ry="22"/><ellipse cx="216" cy="300" rx="22" ry="22"/></g>
+<path d="M63 304H297L300 400H60Z" fill="#4b3120"/><path d="M63 304H297V313H63Z" fill="#6a482f"/><path d="M230 313H297L300 400H232Z" fill="#37230f" opacity=".5"/>
+<circle id="micDot" cx="82" cy="345" r="5" fill="#222"/><rect x="120" y="330" width="120" height="52" rx="5" fill="#1c100b"/><text id="seg" x="180" y="371" text-anchor="middle" fill="#ff3b28" font-family="ui-monospace,monospace" font-size="40" font-weight="700" textLength="104" lengthAdjust="spacingAndGlyphs" xml:space="preserve"></text><g id="btn" role="button" tabindex="0" aria-label="Nút phụ, thật ra nằm sau đế" style="cursor:pointer;touch-action:none"><circle cx="270" cy="356" r="13" fill="#c9472f"/></g>
+</g>
+<text id="clock" x="724" y="58" text-anchor="end" fill="#dfe6ff" font-size="24" font-weight="600">02:00:00</text>
+</svg>
+</div>
+<p class="hint">Bấm vào hột: 1 lần là đèn, 2 lần là nhạc, giữ 1 giây để chỉnh sáng. Nút đỏ là nút phụ (thật ra ở sau đế), giữ chỉ để xem số. Các mốc thời gian lấy từ firmware; độ sáng và độ trễ nghe khóc (7 giây) là ước lượng.</p></div>
+<div class="side">
+<div class="row"><button class="cry" id="bCry" aria-pressed="false">Cho bé khóc</button><button id="bReset">Làm lại</button></div>
+<div class="row"><button id="bLight" aria-pressed="false">Đèn</button><button id="bMusic" aria-pressed="false">Nhạc</button><button id="bSoothe" aria-pressed="false">Dỗ bé</button><button id="bAuto" aria-pressed="true">Tự động</button><button id="bAlways" aria-pressed="false">Luôn hiện số</button></div>
+<label class="sl" for="rB">Độ sáng<input id="rB" type="range" min="1" max="100" value="30"><output id="oB">30%</output></label>
+<label class="sl" for="rT">Nhiệt độ<input id="rT" type="range" min="16" max="34" step="0.5" value="25.5"><output id="oT">25,5°C</output></label>
+<label class="sl" for="rH">Độ ẩm<input id="rH" type="range" min="20" max="95" value="60"><output id="oH">60%</output></label>
+<label class="sl" for="sTrack">Âm thanh<select id="sTrack"><option value="1">White noise</option><option value="2">Ồn trầm</option><option value="3">Hộp nhạc</option></select><span></span></label>
+<div class="row"><button id="bSound" aria-pressed="false">Nghe thử tiếng</button><span class="row" role="group" aria-label="Tốc độ thời gian"><button data-sp="1" aria-pressed="true">×1</button><button data-sp="10" aria-pressed="false">×10</button><button data-sp="60" aria-pressed="false">×60</button></span></div>
+<div class="state" aria-live="off"><span>Dỗ bé: <b id="sS"></b></span><span>Mic: <b id="sM"></b></span></div>
+<ul class="log" id="log" aria-label="Thông báo tới điện thoại"></ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:color-mix(in srgb,var(--green) 14%,var(--bg))"><div class="in">
+<div class="wirehead"><h2>Cắm dây theo từng bước</h2><div class="row" id="steps" role="group" aria-label="Bước cắm dây"></div></div>
+<p id="stepText" style="margin-bottom:12px"></p>
+<div class="scroll"><svg id="wires" viewBox="0 0 1240 700" role="img" aria-label="Sơ đồ nối dây ESP32-S3 với loa, đèn, mic, cảm biến, dây chạm, màn hình số và nút"></svg></div>
+<p class="hint">Dây chạy nét đứt là đang hoạt động theo mô phỏng phía trên. Số trên dây khớp với Bang_Noi_Day.md. Vị trí chân vẽ cho dễ nhìn: hãy dò theo chữ in trên board.</p>
+<p class="warn">Rút điện trước khi cắm. Mic và SHT30 chỉ dùng 3V3, cắm 5V có thể hỏng. Tụ phải đúng cực: vạch trên thân là cực âm. Hai dây loa không nối vào GND.</p>
+<ul class="list" id="list"></ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id),M=60000;
+// ---- Logic chép theo control.h ----
+let now,S,crying,micAcc,level,gain,ampOff,log,speed=1;
+const T0=2*3600e3;
+const reset=()=>{now=0;crying=false;micAcc=0;level=0;gain=0;ampOff=500;log=[];
+S={auto:true,br:+$('rB').value,soothe:false,mL:true,mM:false,muteL:false,muteM:false,lock:0,lockAt:0,lockLen:0,start:0,last:0,lAt:0,mAt:0,cry:false,cryFirst:0,cryLast:0,cryAl:false,tBad:false,tAt:0,hBad:false,hAt:0,mute:false,playing:false,playAt:0,muteAt:0,listen:true};
+note('Mô phỏng bắt đầu, đèn đang bật')};
+const clock=t=>{const s=Math.floor((T0+t)/1000)%86400,p=n=>String(n).padStart(2,'0');return p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60)};
+function note(m){log.unshift([clock(now),m]);log.length=Math.min(log.length,30);const u=$('log');u.textContent='';for(const[a,b]of log){const li=document.createElement('li'),t=document.createElement('time'),d=document.createElement('span');t.textContent=a;d.textContent=b;li.append(t,d);u.append(li)}}
+const target=()=>S.mL?S.br:(S.soothe&&!S.muteL?20:0),lightOn=()=>target()>0,musicOn=()=>S.mM||(S.soothe&&!S.muteM);
+const lock=n=>{S.lock=1;S.lockAt=now;S.lockLen=n};
+const end=n=>{S.soothe=S.muteL=S.muteM=false;lock(n)};
+const startS=()=>{S.lock=0;S.muteL=S.muteM=false;if(!S.soothe)S.start=now;S.soothe=true;S.last=now};
+const stopS=()=>{S.mM=false;if(S.soothe)end(15*M);else lock(15*M)};
+const bothOff=()=>{if(S.muteL&&S.muteM)end(15*M)};
+const setL=on=>{if(on){S.mL=true;S.lAt=now}else{S.mL=false;if(S.soothe){S.muteL=true;bothOff()}}};
+const togL=()=>{if(!lightOn()&&S.br>60)S.br=60;setL(!lightOn())};
+const setM=on=>{if(on){S.mM=true;S.mAt=now}else{S.mM=false;if(S.soothe){S.muteM=true;bothOff()}}};
+function onCry(){
+if(!S.cry||now-S.cryLast>=10*M){S.cry=true;S.cryFirst=now;S.cryAl=false;note('Nghe thấy tiếng bé khóc')}
+S.cryLast=now;
+if(!S.cryAl&&now-S.cryFirst>=5*M){S.cryAl=true;note('Bé vẫn khóc sau 5 phút, hãy vào xem bé')}
+if(!S.auto)return;
+if(S.soothe){S.last=now;return}
+if(S.lock&&now-S.lockAt<S.lockLen)return;
+startS()}
+function step(d){
+now+=d;
+if(S.soothe&&(now-S.last>=10*M||now-S.start>=25*M))end(5*M);
+if(S.lock&&now-S.lockAt>=S.lockLen)S.lock=0;
+if(S.mL&&now-S.lAt>=60*M)S.mL=false;
+if(S.mM&&now-S.mAt>=60*M)S.mM=false;
+if(S.cry&&now-S.cryLast>=10*M)S.cry=false;
+const want=musicOn();
+if(!want){S.mute=S.playing=false}else if(!S.playing){S.playing=true;S.playAt=now;S.mute=false}else if(!S.mute&&now-S.playAt>=120000){S.mute=true;S.muteAt=now}
+const g=want&&!S.mute?1:0;
+gain=g>gain?Math.min(1,gain+d/4000):Math.max(g,gain-d/2000);
+ampOff=gain<=0&&!g?ampOff+d:0;
+S.listen=ampOff>=500;
+if(S.mute&&(ampOff>=12500||now-S.muteAt>=24000)){S.mute=false;S.playAt=now;S.listen=false}
+if(crying&&S.listen){micAcc+=d;if(micAcc>=7000){micAcc=0;onCry();if(S.mute){S.mute=false;S.playAt=now}}}else micAcc=0;
+const t=+$('rT').value;
+if(t<20||t>28){if(!S.tBad||now-S.tAt>=30*M){S.tBad=true;S.tAt=now;note('Nhiệt độ phòng bé '+vn(t)+'°C')}}else if(t>=20.5&&t<=27.5)S.tBad=false;
+const h=+$('rH').value;if(h<35||h>75){if(!S.hBad||now-S.hAt>=360*M){S.hBad=true;S.hAt=now;note('Độ ẩm phòng bé '+h+'%')}}else if(h>=38&&h<=72)S.hBad=false;
+const tg=target(),slow=!S.mL&&S.soothe;let st=(slow?20/2000:.5)*d/10;
+if(tg<level&&!slow)st=(level/60+.02)*d/10;
+level=level<tg?Math.min(tg,level+st):Math.max(tg,level-st)}
+const vn=x=>String(x).replace('.',',');
+// ---- Vẽ ----
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const press=(id,v)=>$(id).setAttribute('aria-pressed',v?'true':'false');
+function paint(){
+const v=level<=0?0:Math.pow(level/100,.45);
+$('room').setAttribute('opacity',v);$('warm').setAttribute('opacity',v*.1);
+$('bodyLit').setAttribute('opacity',v*.95);$('faceLit').setAttribute('opacity',.1+v*.9);$('pitLit').setAttribute('opacity',v);
+$('cry').toggleAttribute('hidden',!crying);$('notes').toggleAttribute('hidden',gain<=.05);
+$('cry').style.display=crying?'':'none';$('notes').style.display=gain>.05?'':'none';
+$('eyes').setAttribute('d',crying?'M76 312l10 5M104 312l-10 5':'M76 314q5 5 10 0M94 314q5 5 10 0');
+$('mouth').setAttribute('d',crying?'M82 334q8 -14 16 0z':'M85 328q5 4 10 0');
+$('micDot').setAttribute('fill',S.listen?'#7dff8a':'#3a2a20');
+$('clock').textContent=clock(now);
+press('bLight',lightOn());press('bMusic',musicOn());press('bSoothe',S.soothe);press('bAuto',S.auto);press('bCry',crying);
+const pn=performance.now(),el=pn-showAt,act=el<10000,ph=Math.floor((act?el:pn)/5000)%2;
+const seg=act||always?(ph?String($('rH').value).padStart(2,' ')+' H':(+$('rT').value).toFixed(1)+'C'):'';if($('seg').textContent!==seg)$('seg').textContent=seg;$('seg').setAttribute('opacity',act?1:.45);$('oH').textContent=$('rH').value+'%';
+$('rB').value=S.br;$('oB').textContent=Math.round(S.br)+'%';$('oT').textContent=vn($('rT').value)+'°C';
+$('sS').textContent=S.soothe?'còn '+mmss(Math.min(10*M-(now-S.last),25*M-(now-S.start))):S.lock?'tự động tạm khóa '+mmss(S.lockLen-(now-S.lockAt)):S.auto?'sẵn sàng':'đã tắt tự động';
+$('sM').textContent=S.listen?(crying?'đang nghe, có tiếng khóc':'đang nghe'):S.mute?'chờ nhạc nhỏ xuống':gain>0||musicOn()?'không nghe được vì loa đang kêu':'chờ loa im hẳn';
+live()}
+// ---- Chạm hột (thời gian thật như firmware) ----
+let showAt=-1e9,always=false;
+let down=0,hold=false,taps=0,tapT=0,holdT=0,holdI=0,dir=1;
+const pit=$('pit');
+pit.addEventListener('pointerdown',e=>{e.preventDefault();pit.setPointerCapture(e.pointerId);down=1;touching=true;clearTimeout(tapT);
+holdT=setTimeout(()=>{hold=true;taps=0;showAt=performance.now();setL(true);dir=S.br>=99?-1:S.br<=2?1:-dir;holdI=setInterval(()=>S.br=Math.max(1,Math.min(100,S.br+dir)),40)},1000)});
+const up=()=>{if(!down)return;down=0;touching=false;clearTimeout(holdT);clearInterval(holdI);
+if(hold){hold=false;showAt=performance.now();return}
+if(++taps>=2){taps=0;showAt=performance.now();setM(!musicOn())}else tapT=setTimeout(()=>{taps=0;showAt=performance.now();togL()},300)};
+let touching=false;
+pit.addEventListener('pointerup',up);
+pit.addEventListener('pointercancel',()=>{down=0;touching=false;hold=false;taps=0;clearTimeout(holdT);clearInterval(holdI)});
+pit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showAt=performance.now();togL()}});
+let bd=0,bh=false,bt=0,bT=0,bH=0,pressing=false;const B=$('btn'),sh=()=>showAt=performance.now();
+B.addEventListener('pointerdown',e=>{e.preventDefault();B.setPointerCapture(e.pointerId);bd=1;pressing=true;clearTimeout(bT);bH=setTimeout(()=>{bh=true;bt=0;sh()},1000)});
+B.addEventListener('pointerup',()=>{if(!bd)return;bd=0;pressing=false;clearTimeout(bH);if(bh){bh=false;sh();return}if(++bt>=2){bt=0;sh();setM(!musicOn())}else bT=setTimeout(()=>{bt=0;sh();togL()},300)});
+B.addEventListener('pointercancel',()=>{bd=0;bh=false;bt=0;pressing=false;clearTimeout(bH)});
+B.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sh();togL()}});
+$('bAlways').onclick=()=>{always=!always;press('bAlways',always)};
+$('bCry').onclick=()=>{crying=!crying};
+$('bLight').onclick=()=>setL(!lightOn());
+$('bMusic').onclick=()=>setM(!musicOn());
+$('bSoothe').onclick=()=>S.soothe?stopS():startS();
+$('bAuto').onclick=()=>{S.auto=!S.auto};
+$('rB').oninput=e=>{S.br=+e.target.value};
+$('bReset').onclick=()=>{$('rB').value=30;$('rH').value=60;$('rT').value=25.5;reset()};
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+// ---- Âm thanh (chép theo audio.h) ----
+let ac=null,src=null,gn=null,sound=false,cur=0;
+function makeBuf(tr){
+const R=22050,n=Math.floor(R*(tr===3?33.6:8)),b=ac.createBuffer(1,n,R),o=b.getChannelData(0);let lp=0,br=0;
+if(tr<3){for(let i=0;i<n;i++){const r=Math.random()*2-1;if(tr===1){lp+=.35*(r-lp);o[i]=lp}else{br=(br+.02*r)/1.02;o[i]=Math.max(-1,Math.min(1,br*3.5))}}return b}
+const a=[60,60,67,67,69,69,67,0,65,65,64,64,62,62,60,0],c=[67,67,65,65,64,64,62,0],N=[...a,...c,...c,...a];
+let ph=0,sp=0,env=0,att=0,len=Math.floor(R*.7);
+for(let i=0;i<n;i++){if(i%len===0){const k=N[Math.floor(i/len)%N.length];if(k){sp=2*Math.PI*440*Math.pow(2,(k-69)/12)/R;env=1;att=0}}ph+=sp;env*=.99992;att+=(1-att)*.005;o[i]=.6*env*att*(Math.sin(ph)+.2*Math.sin(2*ph))}
+return b}
+function audio(){
+if(!ac)return;const tr=+$('sTrack').value;
+if(sound&&gain>0){if(!src||cur!==tr){if(src)src.stop();cur=tr;src=ac.createBufferSource();src.buffer=makeBuf(tr);src.loop=true;src.connect(gn);src.start()}}
+else if(src){src.stop();src=null}
+gn.gain.value=sound?gain*.1:0}
+$('bSound').onclick=()=>{try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();gn=ac.createGain();gn.gain.value=0;gn.connect(ac.destination)}ac.resume();sound=!sound;press('bSound',sound)}catch(e){note('Trình duyệt không phát được âm thanh')}};
+// ---- Sơ đồ dây ----
+const R='#d63a2f',K='light-dark(#4a4a4a,#c9c9c9)',Y='#e0a100',C='#1f8fc4',G='#3f9a3a',P='#a24fc0',O='#e8862a';
+// [số, từ, tới, màu, bước, hoạt động, đường, vị trí số]
+const WI=[
+['3','ESP32 GND','Wago B',K,1,'pw','M115 560V500H30V18H520V50',[30,400]],
+['B–D','Wago B','Wago D',K,1,'pw','M590 75H700',[645,75]],
+['C','ESP32 3V3','Wago C',R,1,'pw','M1170 560V500H1215V18H1010V50',[1215,400]],
+['18','SHT30 VIN','Wago C',R,1,'pw','M985 250V195H1015V100',[1015,150]],
+['19','SHT30 GND','Wago D',K,1,'pw','M1035 250V215H870V100',[930,215]],
+['20','SHT30 SDA','GPIO 8',Y,1,'sht','M985 350V560',[985,450]],
+['21','SHT30 SCL','GPIO 9',C,1,'sht','M1035 350V560',[1035,490]],
+['1','ESP32 5V','Cầu chì 1A',R,2,'pw','M150 560V480H55V75H80',[55,420]],
+['2','Cầu chì 1A','Wago A',R,2,'pw','M140 75H190',[165,75]],
+['4','Wago A','MAX98357A VIN',R,2,'pw','M220 100V250',[220,200]],
+['5','Wago B','MAX98357A GND',K,2,'pw','M500 100V130H290V250',[290,200]],
+['9','MAX98357A BCLK','GPIO 4',Y,2,'aud','M190 350V560',[190,410]],
+['10','MAX98357A LRC','GPIO 5',C,2,'aud','M230 350V560',[230,445]],
+['11','MAX98357A DIN','GPIO 6',G,2,'aud','M270 350V560',[270,410]],
+['12','MAX98357A SD','GPIO 7',P,2,'aud','M310 350V560',[310,445]],
+['13','MAX98357A cọc vít','Loa (2 dây)',O,2,'aud','M160 292H133M160 308H133',[146,270]],
+['6','Wago A','MOSFET VIN+',R,3,'pw','M310 100V165H455V250',[385,165]],
+['7','Wago B','MOSFET VIN−',K,3,'pw','M520 100V250',[520,150]],
+['8','Tụ 470µF: + vào VIN+','− (có vạch) vào VIN−',O,3,'pw','M455 225H472M503 225H520',[487,200]],
+['14','MOSFET PWM','GPIO 10',Y,3,'led','M480 350V560',[480,450]],
+['15','MOSFET GND (tín hiệu)','Wago B',K,3,'pw','M585 250V195H565V100',[565,150]],
+['16','MOSFET OUT+','LED +',R,3,'led','M610 285H680',[646,285]],
+['17','MOSFET OUT−','LED −',K,3,'led','M610 325H680',[646,325]],
+['23','Mic VDD','Wago C',R,4,'pw','M760 250V180H990V100',[952,180]],
+['24','Mic GND','Wago D',K,4,'pw','M805 250V100',[805,140]],
+['25','Mic L/R','Wago D',K,4,'pw','M850 250V100',[850,140]],
+['26','Mic SCK','GPIO 11',Y,4,'mic','M760 350V560',[760,410]],
+['27','Mic WS','GPIO 12',C,4,'mic','M805 350V560',[805,450]],
+['28','Mic SD','GPIO 13',G,4,'mic','M850 350V560',[850,410]],
+['22','Vòng đồng trong hột','GPIO 1',O,5,'tch','M1120 345V560',[1120,450]],
+['29','TM1637 VCC','Wago C',R,6,'pw','M627 420V125H948V100',[627,385]],
+['30','TM1637 GND','Wago D',K,6,'pw','M665 420V150H720V100',[665,400]],
+['31','TM1637 CLK','GPIO 44 (chữ RX)',Y,6,'dsp','M580 490V560',[580,525]],
+['32','TM1637 DIO','GPIO 3',C,6,'dsp','M640 490V560',[640,525]],
+['33','Nút phụ, dây 1','GPIO 2',O,6,'btn','M917 490V560',[917,525]],
+['34','Nút phụ, dây 2','Wago C (3V3)',R,6,'pw','M917 420V140H968V100',[917,385]]];
+const ST=[['Tất cả','Toàn bộ dây. Bấm vào một dây hoặc một dòng bên dưới để làm nổi.'],
+['1. SHT30','Nối GND và 3V3 ra Wago trước, rồi cắm cảm biến. Trang web phải hiện nhiệt độ sau khoảng 15 giây.'],
+['2. Loa','Cắm nguồn 5V qua cầu chì, MAX98357A và loa. Bấm Nhạc để thử.'],
+['3. Đèn','Cắm MOSFET, tụ và LED. Bấm Đèn để thử.'],
+['4. Mic','Cắm mic. Vỗ tay, số dB trên trang web phải tăng.'],
+['5. Chạm','Cắm dây vòng đồng. Không để tay gần hột lúc cấp điện.'],
+['6. Số, nút','Cắm màn hình TM1637 và nút phụ. Ấn nút: số hiện nhiệt độ rồi độ ẩm. Hiện ---- là SHT30 chưa đọc được.']];
+const box=(x,y,w,h,t,top,bot,cls='box')=>`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${t}</text>`+top.map(([a,b])=>`<circle cx="${a}" cy="${y}" r="5" fill="${Y}"/><text class="pin" x="${a}" y="${y+20}" text-anchor="middle">${b}</text>`).join('')+bot.map(([a,b])=>`<circle cx="${a}" cy="${y+h}" r="5" fill="${Y}"/><text class="pin" x="${a}" y="${y+h-9}" text-anchor="middle">${b}</text>`).join('');
+let parts=box(160,250,180,100,'MAX98357A',[[220,'VIN'],[290,'GND']],[[190,'BCLK'],[230,'LRC'],[270,'DIN'],[310,'SD']])
++box(430,250,180,100,'MOSFET',[[455,'VIN+'],[520,'VIN−'],[585,'GND']],[[480,'PWM']])
++box(730,250,150,100,'Mic INMP441',[[760,'VDD'],[805,'GND'],[850,'L/R']],[[760,'SCK'],[805,'WS'],[850,'SD']])
++box(955,250,110,100,'SHT30',[[985,'VIN'],[1035,'GND']],[[985,'SDA'],[1035,'SCL']])
++`<circle cx="104" cy="300" r="30" class="box"/><circle cx="104" cy="300" r="12" fill="none" stroke="currentColor" stroke-width="2"/><text x="108" y="352" text-anchor="middle">Loa 28mm</text>`
++`<rect id="ledS" x="680" y="262" width="34" height="86" rx="6" class="box"/>`+[275,292,309,326].map(y=>`<rect class="ledc" x="690" y="${y}" width="14" height="9" rx="2" fill="#8a7a50"/>`).join('')+`<text x="697" y="372" text-anchor="middle">LED 5V</text>`
++box(540,420,160,70,'TM1637',[[627,'VCC'],[665,'GND']],[[580,'CLK'],[640,'DIO']])+box(887,420,60,70,'Nút',[[917,'']],[[917,'']])
++`<circle id="pitD" cx="1120" cy="300" r="45" fill="#7d431a" stroke="currentColor" stroke-width="2"/><circle cx="1120" cy="300" r="34" fill="none" stroke="#ffb86b" stroke-width="5"/><text x="1120" y="240" text-anchor="middle">Hột</text>`
++[[190,'A: 5V'],[475,'B: GND'],[700,'D: GND'],[940,'C: 3V3']].map(([x,t])=>{const w=x===700?190:x===940?115:x===190?135:115;return box(x,50,w,50,'Wago '+t,[],[],'wago')}).join('')
++`<rect x="80" y="62" width="60" height="26" rx="13" class="box"/><text class="pin" x="110" y="80" text-anchor="middle">Chì 1A</text>`
++`<rect x="472" y="212" width="31" height="26" rx="4" class="box"/><rect x="495" y="212" width="8" height="26" fill="currentColor"/>`
++`<rect x="85" y="560" width="1110" height="84" rx="14" class="box"/><text x="640" y="626" text-anchor="middle">ESP32-S3-Zero</text>`
++[[115,'GND'],[150,'5V'],[190,'4'],[230,'5'],[270,'6'],[310,'7'],[480,'10'],[580,'44'],[640,'3'],[917,'2'],[760,'11'],[805,'12'],[850,'13'],[985,'8'],[1035,'9'],[1120,'1'],[1170,'3V3']].map(([x,t])=>`<circle cx="${x}" cy="560" r="5" fill="${Y}"/><text class="pin" x="${x}" y="584" text-anchor="middle">${t}</text>`).join('')
++`<rect x="62" y="588" width="32" height="30" rx="6" fill="#9a9a9a" stroke="currentColor"/><path d="M62 603H20V680H90" fill="none" stroke="currentColor" stroke-width="5"/><text x="98" y="685">Sạc USB-C 5V từ 2A, cấp điện cho cả mạch</text>`;
+$('wires').innerHTML=parts+WI.map((w,i)=>{const[x,y]=w[7],b=w[0].length>2?38:28;return`<g class="wg" data-i="${i}"><path class="w" stroke="${w[3]}" d="${w[6]}"/><path class="hit" d="${w[6]}"/><rect class="bd" x="${x-b/2}" y="${y-11}" width="${b}" height="22" rx="11"/><text class="bt" x="${x}" y="${y+5}">${w[0]}</text></g>`}).join('');
+let done={};try{done=JSON.parse(localStorage.getItem('bebo-wires')||'{}')}catch(e){}
+$('list').innerHTML=WI.map((w,i)=>`<li data-i="${i}"><input type="checkbox" id="ck${i}" ${done[w[0]]?'checked':''} aria-label="Đã cắm dây ${w[0]}"><span class="n">${w[0]}</span><span class="dot" style="background:${w[3]}"></span><span>${w[1]} → ${w[2]}</span></li>`).join('');
+$('steps').innerHTML=ST.map((s,i)=>`<button data-st="${i}" aria-pressed="${i===0}">${s[0]}</button>`).join('');
+const wg=[...document.querySelectorAll('.wg')],li=[...document.querySelectorAll('#list li')];let st=0,pk=-1;
+function show(){wg.forEach((g,i)=>{const s=WI[i][4];g.classList.toggle('off',st>0&&s>st);g.classList.toggle('old',st>0&&s<st);g.classList.toggle('pick',i===pk);li[i].hidden=st>0&&s!==st;li[i].classList.toggle('pick',i===pk)});$('stepText').textContent=ST[st][1];document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.st===st))}
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b){st=+b.dataset.st;pk=-1;show()}};
+wg.forEach((g,i)=>g.onclick=()=>{pk=pk===i?-1:i;show()});
+li.forEach((l,i)=>l.onclick=e=>{if(e.target.tagName==='INPUT'){done[WI[i][0]]=e.target.checked;try{localStorage.setItem('bebo-wires',JSON.stringify(done))}catch(x){}return}pk=pk===i?-1:i;show()});
+const still=document.querySelectorAll('.ledc');
+function live(){const on={aud:gain>.02,led:level>.1,mic:S.listen,tch:touching,btn:pressing,dsp:!!$('seg').textContent,sht:now%10000<1200};
+wg.forEach((g,i)=>g.classList.toggle('live',!!on[WI[i][5]]));
+const v=level<=0?0:Math.pow(level/100,.45);
+still.forEach(r=>r.setAttribute('fill',v?`color-mix(in srgb,#ffd56b ${Math.round(30+70*v)}%,#8a7a50)`:'#8a7a50'));
+$('pitD').setAttribute('fill',v?`color-mix(in srgb,#ffa02e ${Math.round(20+80*v)}%,#7d431a)`:'#7d431a')}
+// ---- Chạy ----
+reset();show();level=S.br;
+let last=performance.now();
+function loop(t){let d=Math.min(100,Math.max(0,t-last))*speed;last=t;while(d>0){const k=Math.min(100,d);step(k);d-=k}paint();audio();requestAnimationFrame(loop)}
+paint();requestAnimationFrame(loop);
+}
+</script>

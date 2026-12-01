@@ -1,6 +1,9 @@
 // Chạy: g++ -std=c++17 -Wall -Wextra -o /tmp/t firmware/test/test_control.cpp && /tmp/t
 #include "../BabyMonitor_ESP32/control.h"
 #include "../BabyMonitor_ESP32/audio.h"
+#include "../BabyMonitor_ESP32/display.h"
+#include "../BabyMonitor_ESP32/clip.h"
+#include <vector>
 #include <cstdio>
 #include <initializer_list>
 static int bad = 0, n = 0;
@@ -9,7 +12,21 @@ const uint32_t M = 60000;
 static int run(TouchGesture& g, uint32_t& t, bool down, uint32_t ms, Gesture want) {
   int c = 0; for (uint32_t e = t + ms; t != e; t += 10) if (g.update(down, t) == want) c++; return c;
 }
-int main() {
+struct MemSrc { std::vector<uint8_t> d; size_t p = 0; int rew = 0; bool rewind() { p = adpcm::HEADER; rew++; return true; }
+  int read(uint8_t* b, int n) { int k = 0; while (k < n && p < d.size()) b[k++] = d[p++]; return k; } };
+int main(int argc, char** argv) {
+  if (argc > 2) {   // giải mã file do trình duyệt nén: in SNR so với PCM float gốc
+    MemSrc m; FILE* f = fopen(argv[1], "rb"); int ch; while ((ch = fgetc(f)) != EOF) m.d.push_back(ch); fclose(f);
+    uint32_t ns = adpcm::samples(m.d.data(), m.d.size()); CHECK(ns > 0);
+    std::vector<float> ref(ns); f = fopen(argv[2], "rb"); CHECK(fread(ref.data(), 4, ns, f) == ns); fclose(f);
+    adpcm::Decoder d; double se = 0, ss = 0;
+    for (uint32_t k = 0; k < ns; k++) { uint8_t b = m.d[8 + k / 2]; float v = d.next(k & 1 ? b >> 4 : b & 15) / 32767.0f; se += (v - ref[k]) * (v - ref[k]); ss += ref[k] * ref[k]; }
+    printf("SNR %.1f dB, %u mau, %d loi\n", 10 * log10(ss / se), ns, bad);
+    ClipPlayer<MemSrc> p; CHECK(p.start(&m, ns, 22050)); float mx = 0; for (uint32_t k = 0; k < ns * 4; k++) { float v = fabsf(p.next()); if (v > mx) mx = v; }
+    CHECK(p.ok() && m.rew >= 3 && mx <= 1); printf("lap %d lan, dinh %.2f, %d loi\n", m.rew, mx, bad); return bad;
+  }
+  { uint8_t h[8] = {'B','B','A','1',0x80,0x3E,0,0}; CHECK(adpcm::samples(h, 8 + 8000) == 16000); CHECK(!adpcm::samples(h, 8 + 7999)); CHECK(!adpcm::samples(h, 8)); h[0] = 'X'; CHECK(!adpcm::samples(h, 8 + 8000)); }
+  { Controller c; c.manualOnMs = 15 * M; c.setMusic(true, 1000); CHECK(!c.sootheMusic()); c.tick(1000 + 15 * M); CHECK(!c.musicOn()); c.onCry(2000000); CHECK(c.sootheMusic()); }
   { TouchGesture g; uint32_t t = 100000; run(g,t,0,200,G_NONE);
     int s = run(g,t,1,150,G_SINGLE); s += run(g,t,0,600,G_SINGLE); CHECK(s == 1); }
   { TouchGesture g; uint32_t t = 100000; run(g,t,0,200,G_NONE); run(g,t,1,150,G_NONE); run(g,t,0,150,G_NONE);
@@ -49,6 +66,18 @@ int main() {
     CHECK(mutes == 2); CHECK(bad1 <= 2); CHECK(lis >= 2 * 11500 && lis <= 2 * 12600);
     g.update(false, true, t0 + 400000); g.update(false, true, t0 + 401000); CHECK(g.listening());
   }
+  for (uint32_t t0 : {1000u, 0xFFFFFFFFu - 2 * M}) {
+    { Controller c; c.onHum(80,t0); CHECK(c.takeEvents()==EV_HUM); c.onHum(80,t0+60*M); CHECK(!c.takeEvents()); c.onHum(80,t0+360*M); CHECK(c.takeEvents()==EV_HUM);
+      c.onHum(74,t0+361*M); c.onHum(76,t0+362*M); CHECK(!c.takeEvents()); c.onHum(60,t0+363*M); c.onHum(30,t0+364*M); CHECK(c.takeEvents()==EV_HUM); }
+    { Controller c; c.setBrightness(100); c.toggleLight(t0); CHECK(c.lightTarget()==60); c.setBrightness(100); CHECK(c.lightTarget()==100); }
+    { Controller c; c.onCry(t0); CHECK(c.lightTarget()==20); }
+    { DisplayLogic d; uint8_t s[4]; CHECK(d.render(t0,27.5f,65,s)==-1 && s[0]==0); d.show(t0);
+      CHECK(d.render(t0+100,27.5f,65,s)==2); CHECK(s[0]==0x5B && s[1]==(0x07|0x80) && s[2]==0x6D && s[3]==0x39);
+      CHECK(d.render(t0+5000,27.5f,65,s)==2 && s[0]==0x7D && s[1]==0x6D && s[2]==0 && s[3]==0x76);
+      CHECK(d.render(t0+10000,27.5f,65,s)==-1); d.always=true; CHECK(d.render(t0+20000,27.5f,65,s)==0); }
+  }
+  { uint8_t s[4]; DisplayLogic::temp(NAN,s); CHECK(s[0]==0x40 && s[3]==0x40); DisplayLogic::temp(9.96f,s); CHECK(s[0]==0x06 && s[1]==0xBF && s[2]==0x3F);
+    DisplayLogic::temp(5,s); CHECK(s[0]==0); DisplayLogic::temp(-3,s); CHECK(s[1]==0x40); DisplayLogic::hum(100,s); CHECK(s[0]==6 && s[2]==0x3F && s[3]==0x76); DisplayLogic::hum(NAN,s); CHECK(s[2]==0x40); }
   for (int tr = 1; tr <= 3; tr++) { SoundGen s; float mx=0; double e=0; const int N=22050*35;
     for (int i=0;i<N;i++){float v=s.next(tr); if(fabsf(v)>mx)mx=fabsf(v); e+=v*v;} CHECK(mx<=1.0f && mx>0.2f); printf("bai %d: dinh %.2f rms %.3f\n",tr,mx,sqrt(e/N)); }
   printf("%d kiem tra, %d loi\n", n, bad); return bad != 0;

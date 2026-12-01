@@ -2,7 +2,7 @@
 
 Đèn ngủ hình bé bơ: theo dõi nhiệt độ/độ ẩm phòng bé và hỗ trợ dỗ bé bằng đèn vàng ấm và âm thanh, kích hoạt khi **mic trong đèn** nghe tiếng khóc (xử lý ngay trên chip). Camera Tapo + MacroDroid là tùy chọn. Điều khiển bằng chạm, trang web trong nhà và **Blynk IoT**.
 
-Phần cứng: ESP32-S3 mini, MAX98357A + loa 28mm, mic INMP441, SHT30, LED COB 5V + MOSFET, nguồn USB-C 5V.
+Phần cứng: ESP32-S3 mini, MAX98357A + loa 28mm, mic INMP441, SHT30, LED COB 5V + MOSFET, màn hình số TM1637, nút phụ, nguồn USB-C 5V.
 
 ## Cấu trúc thư mục
 
@@ -14,13 +14,22 @@ baby-monitor-esp32/
 │   │   ├── control.h               # Logic chạm, đèn, dỗ bé, cảnh báo
 │   │   ├── audio.h                 # Tạo âm thanh
 │   │   ├── cry.h                   # Nhận tiếng khóc
+│   │   ├── display.h               # Nội dung màn hình số
+│   │   ├── clip.h                  # Nhạc tải lên (nén ADPCM)
+│   │   ├── web_page.h              # Trang điều khiển và tải nhạc
+│   │   ├── partitions.csv          # Chia bộ nhớ 4MB
 │   │   └── secrets.example.h       # Mẫu WiFi, Blynk, khóa LAN, OTA
 │   └── test/test_control.cpp       # Test chạy trên máy tính
 ├── docs/
+│   ├── Linh_Kien.md                # Danh sách mua và in 3D bản cuối
 │   ├── Bang_Noi_Day.md             # Nối dây, nạp code, Blynk, MacroDroid
+│   ├── mo_phong_be_bo.html         # Mô phỏng sáng tối và sơ đồ cắm dây
+│   ├── xem_thiet_ke.html           # Mô hình 3D
 │   └── Ke_Hoach_DIY_Theo_Doi_Em_Be_ESP32.md  # Kế hoạch ban đầu (bản cũ)
 ├── 3d_case/
-│   ├── avocado_lamp.scad           # Vỏ bé bơ (bản hàn dây, chưa hợp bản cắm dây)
+│   ├── stl/                        # File in
+│   ├── make_stl.mjs                # Dựng STL, kiểm tra va chạm
+│   ├── avocado_lamp.scad           # Vỏ bé bơ bản cắm dây (phải sửa theo số đo linh kiện thật)
 │   └── baby_monitor_case.scad      # Hộp cũ
 └── README.md
 ```

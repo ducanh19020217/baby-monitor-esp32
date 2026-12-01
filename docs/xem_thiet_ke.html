@@ -1,0 +1,193 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xem bé bơ 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+/* VOICE everyday, êm
+   IDEA chiếc đèn thật đặt trên bàn, xoay và chạm được
+   PICTURE mô hình 3D bé bơ chiếm gần hết màn hình
+   COLOUR xanh bơ, kem ruột bơ, cam hột, số đỏ
+   TYPE Baloo 2 + Be Vietnam Pro
+   LAYOUT laptop: mô hình trái, điều khiển phải; điện thoại: tiêu đề, mô hình, điều khiển */
+:root{color-scheme:light dark;--bg:light-dark(#f4f0c9,#1b2413);--panel:light-dark(#fffdf0,#26321b);--ink:light-dark(#22331a,#eef0d2);--soft:light-dark(#4d5c3c,#b9c29c);--line:light-dark(#b9b98a,#4b5a38);--green:light-dark(#3f6b24,#93c65a);--on:light-dark(#fff,#16200d);--pit:#e8862a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding-block:20px 36px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(30px,4vw,40px)/1.1 "Baloo 2",sans-serif;margin:0 0 12px}
+.g{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+.v{position:relative;height:min(660px,74vh);min-height:400px;border-radius:18px;overflow:hidden;background:#1a2138}
+.v canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:24px;text-align:center}
+.s{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.r{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px "Be Vietnam Pro",sans-serif;min-height:44px;padding:6px 14px;border:1.5px solid var(--green);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--green) 15%,transparent)}
+button[aria-pressed=true]{background:var(--green);color:var(--on)}
+:focus-visible{outline:3px solid var(--pit);outline-offset:2px}
+label{display:grid;grid-template-columns:104px minmax(0,1fr) 66px;gap:10px;align-items:center;font-size:15px}
+output{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input{width:100%;min-height:32px;accent-color:var(--pit)}
+p{margin:0;font-size:15px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:5px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.g{grid-template-columns:minmax(0,1fr)}.v{height:56vh;min-height:360px}}
+</style>
+<main>
+<h1>Bé bơ xanh</h1>
+<div class="g">
+<div class="v" id="v" role="img" aria-label="Mô hình 3D đèn bé bơ, kéo để xoay"><div id="err" hidden></div></div>
+<div class="s">
+<div class="r"><button id="bTap">Chạm hột</button><button id="bNight" aria-pressed="true">Ban đêm</button><button id="bSpin" aria-pressed="false">Tự xoay</button></div>
+<div class="r"><button data-v="0">Trước</button><button data-v="0.7">Nghiêng</button><button data-v="1.5708">Bên</button><button data-v="3.1416">Sau</button></div>
+<label for="rL">Độ sáng<input id="rL" type="range" min="1" max="100" value="30"><output id="oL">30%</output></label>
+<label for="rT">Nhiệt độ<input id="rT" type="range" min="16" max="36" step="0.5" value="27.5"><output id="oT"></output></label>
+<label for="rH">Độ ẩm<input id="rH" type="range" min="20" max="95" value="65"><output id="oH">65%</output></label>
+<label for="rX">Tháo rời<input id="rX" type="range" min="0" max="100" value="0"><output id="oX">0%</output></label>
+<div class="r"><button id="bDisp" aria-pressed="false">Luôn hiện số</button></div>
+<table><tr><td>Ngang × cao</td><td>91 × 139 mm</td></tr><tr><td>Sâu (đế phẳng phía trước)</td><td>84 mm</td></tr><tr><td>Riêng thân bé bơ</td><td>73 × 92 mm</td></tr><tr><td>Cửa sổ số</td><td>32 × 16 mm</td></tr></table>
+<p>Kéo để xoay, bấm vào hột hoặc nút. Số hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt. Màu và độ sáng chỉ để hình dung; kích thước module bên trong là giả định.</p>
+</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),host=$('v');
+const fail=m=>{$('err').hidden=false;$('err').textContent=m};
+try{
+const T=THREE,rn=new T.WebGLRenderer({antialias:true});
+rn.setPixelRatio(Math.min(2,devicePixelRatio));rn.outputEncoding=T.sRGBEncoding;rn.toneMapping=T.ACESFilmicToneMapping;
+rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;host.prepend(rn.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,1,10,2000),root=new T.Group();sc.add(root);
+const V=(x,y,z)=>new T.Vector3(x,z,-y); // scad -> three
+const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:new T.Color(c).convertSRGBToLinear(),roughness:.6},o||{}));
+const add=(p,g,m)=>{const k=new T.Mesh(g,m);k.castShadow=k.receiveShadow=true;p.add(k);return k};
+// kích thước chép từ avocado_lamp.scad
+const bR=36.5,bZ=24,tR=18,tZ=74,fy=-14.5,baseH=44,deckT=3,R1=45,R2=44,fF=-39;
+const G={base:new T.Group(),deck:new T.Group(),body:new T.Group(),inn:new T.Group()};
+Object.values(G).forEach(g=>root.add(g));
+// thân
+const H=tZ-bZ,a=(bR-tR)/H,b=Math.sqrt(1-a*a);
+const rad=z=>{z-=bZ;if(z<bR*a)return Math.sqrt(Math.max(0,bR*bR-z*z));if(z>H+tR*a)return Math.sqrt(Math.max(0,tR*tR-(z-H)**2));return(bR-z*a)/b};
+const NZ=90,NT=144,pos=[],idx=[];
+for(let i=0;i<=NZ;i++){const s=i/NZ,z=92*(1-(1-s)**1.6);const r=rad(Math.min(92,z));for(let j=0;j<=NT;j++){const t=j/NT*2*Math.PI,c=Math.cos(t),n=Math.sin(t);let q=r;if(n<0&&r*n<fy)q=fy/n;const p=V(q*c,q*n,z);pos.push(p.x,p.y,p.z)}}
+for(let i=0;i<NZ;i++)for(let j=0;j<NT;j++){const k=i*(NT+1)+j;idx.push(k,k+1,k+NT+1,k+1,k+NT+2,k+NT+1)}
+const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();
+const mBody=mat('#7fae45',{side:T.DoubleSide,roughness:.55}),mFace=mat('#f6efc0'),mPit=mat('#d9822b',{roughness:.35}),mDark=mat('#3b2415'),mLimb=mat('#4f7a2c'),mBase=mat('#7a5233'),mDeck=mat('#5f9a3c');
+add(G.body,bg,mBody);
+// tấm mặt
+const r1=Math.sqrt(bR*bR-fy*fy)-2.6,r2=Math.sqrt(tR*tR-fy*fy)-2.6,fa=(r1-r2)/H,fb=Math.sqrt(1-fa*fa);
+const sh=new T.Shape();const N=40,pt=[];
+const a0=Math.asin(fa),low=-Math.asin((bZ-2.6)/r1);
+for(let i=0;i<=N;i++){const t=low+(a0-low)*i/N;pt.push([r1*Math.cos(t),bZ+r1*Math.sin(t)])}
+for(let i=0;i<=N;i++){const t=a0+(Math.PI-2*a0)*i/N;pt.push([r2*Math.cos(t),tZ+r2*Math.sin(t)])}
+for(let i=0;i<=N;i++){const t=Math.PI-a0+(a0-low)*i/N;pt.push([r1*Math.cos(t),bZ+r1*Math.sin(t)])}
+pt.forEach(([x,z],i)=>i?sh.lineTo(x,z):sh.moveTo(x,z));
+const face=add(G.body,new T.ExtrudeGeometry(sh,{depth:1.2,bevelEnabled:false,curveSegments:24}),mFace);face.position.z=-fy;
+const arc=(x,z,r,w,t0,t1)=>{const m=add(G.body,new T.TorusGeometry(r,w/2,10,40,(t1-t0)*Math.PI/180),mDark);m.rotation.z=t0*Math.PI/180;m.position.set(x,z,-fy+1.2)};
+arc(-8.6,59,4.3,1.8,200,340);arc(8.6,59,4.3,1.8,200,340);arc(0,53.6,4.6,1.6,220,320);
+const nose=add(G.body,new T.SphereGeometry(1.3,20,14),mDark);nose.scale.set(1.3,1,.7);nose.position.set(0,55,-fy+1.2);
+const mCheek=mat('#f0a58c',{transparent:true,opacity:.7});[-15,15].forEach(x=>{const m=new T.Mesh(new T.CircleGeometry(2.8,28),mCheek);m.position.set(x,53.5,-fy+1.28);G.body.add(m)});
+// lông mi
+[-1,1].forEach(s=>[200,232].forEach(a=>{const k=(s>0?540-a:a)*Math.PI/180,x=s*8.6+4.3*Math.cos(k),y=59+4.3*Math.sin(k),L=Math.hypot(1.7,1.5),m=add(G.body,new T.CylinderGeometry(.55,.55,L,10),mDark);m.position.set(x+s*.85,y-.75,-fy+1.4);m.rotation.z=s*(Math.PI/2-Math.atan2(1.5,1.7))+(0)}));
+// tóc: cuống và lá
+if(false){const mLeaf=mat('#3f8a34',{roughness:.5}),mStem=mat('#6b4a2a');
+const seat=add(G.body,new T.CylinderGeometry(4,7.5,6,32),mStem);seat.position.y=91;
+[[[0,0,93],[.5,0,99],3.4,2.8],[[.5,0,99],[3.5,0,104],2.8,2.3]].forEach(([p,q,r,s])=>{const A=V(...p),B=V(...q),d=B.clone().sub(A),m=add(G.body,new T.CylinderGeometry(s,r,d.length(),24),mStem);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());[[A,r],[B,s]].forEach(([c,k])=>add(G.body,new T.SphereGeometry(k,24,18),mStem).position.copy(c))});
+[[-10,97.5,-22],[11,98.5,28]].forEach(([x,z,a])=>{const m=add(G.body,new T.SphereGeometry(1,40,24),mLeaf);m.scale.set(11.5,2.4,6.5);m.position.set(x,z,0);m.rotation.z=a*Math.PI/180})}
+// hột
+const PR=(14.5**2+9.5**2)/19,pit=add(G.body,new T.SphereGeometry(PR,56,28,0,2*Math.PI,0,Math.asin(14.5/PR)),mPit);
+pit.rotation.x=Math.PI/2;pit.position.set(0,29,-fy+1.2+9.5-PR);
+// tay chân
+const limb=(p,q,r,s)=>{const A=V(...p),B=V(...q),d=B.clone().sub(A),m=add(G.body,new T.CylinderGeometry(s,r,d.length(),28),mLimb);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());[[A,r],[B,s]].forEach(([c,k])=>add(G.body,new T.SphereGeometry(k,28,20),mLimb).position.copy(c))};
+[-1,1].forEach(s=>{limb([s*32,-2.7,41],[s*32.5,-12,35],4.5,4.5);limb([s*32.5,-12,35],[s*22.5,-18.5,30.5],4.5,5);const f=add(G.body,new T.SphereGeometry(1,32,24,0,2*Math.PI,0,Math.PI/2),mLimb);f.scale.set(7.3,8.8,10);f.position.copy(V(s*12,-22.5,0))});
+// mặt đế và đế
+const flat=(R,y)=>{const o=new T.Shape(),t=Math.asin(y/R),n=72;for(let i=0;i<=n;i++){const k=t+(Math.PI-2*t)*i/n;i?o.lineTo(R*Math.cos(k),R*Math.sin(k)):o.moveTo(R*Math.cos(k),R*Math.sin(k))}o.closePath();return o};
+const ext=(p,s,h,z,m)=>{const k=add(p,new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false}),m);k.rotation.x=-Math.PI/2;k.position.y=z;return k};
+const ring=flat(R1,fF),ih=flat(R1-2,fF+2);ring.holes.push(ih);
+const wall=ext(G.base,ring,baseH,0,mBase);ext(G.base,flat(R1-.1,fF+.1),2,0,mBase);
+ext(G.deck,flat(R2+.6,fF),deckT,0,mDeck);
+for(let d=-24;d<=204;d+=12){if(Math.abs(d-45)<=9||Math.abs(d-135)<=9)continue;const k=add(G.deck,new T.SphereGeometry(4.5-(Math.abs(d)%24===0?0:.9),28,20,0,2*Math.PI,0,Math.PI*.62),mDeck),t=d*Math.PI/180;k.position.copy(V(41*Math.cos(t),41*Math.sin(t),2))}
+const post=add(G.deck,new T.CylinderGeometry(7,7,56,32),mat('#efe6c8'));post.position.y=deckT+28;
+const mLed=mat('#ffd98a');for(let i=0;i<6;i++){const k=add(G.deck,new T.TorusGeometry(7.6,1.6,8,40),mLed);k.rotation.x=Math.PI/2+.1;k.position.y=deckT+8+i*8.8}
+// số LED
+const cv=document.createElement('canvas');cv.width=512;cv.height=256;const cx=cv.getContext('2d'),tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;
+const win=new T.Mesh(new T.PlaneGeometry(32,16),new T.MeshBasicMaterial({map:tx,toneMapped:false}));win.position.set(0,29,-fF+.12);G.base.add(win);
+const SEG={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abfgcd','C':'afed','H':'fbgec','-':'g',' ':''};
+function digits(s,dot,pw,night){
+cx.fillStyle=night?'#1c100b':'#4a2c22';cx.fillRect(0,0,512,256);
+[...s].forEach((c,i)=>{const x=34+i*116,y=38,w=74,h=180,L={a:[x,y,w,14,0],g:[x,y+h/2-7,w,14,0],d:[x,y+h-14,w,14,0],f:[x-8,y+8,14,h/2-14,1],b:[x+w-6,y+8,14,h/2-14,1],e:[x-8,y+h/2+6,14,h/2-14,1],c:[x+w-6,y+h/2+6,14,h/2-14,1]};
+for(const k in L){const on=pw&&SEG[c].includes(k);if(!on)continue;cx.fillStyle=pw>1?'#ff3b28':'#8f1d12';cx.shadowColor='#ff2a18';cx.shadowBlur=pw>1?18:4;cx.fillRect(...L[k].slice(0,4))}
+if(dot===i&&pw){cx.beginPath();cx.arc(x+w+22,y+h-4,10,0,7);cx.fillStyle=pw>1?'#ff3b28':'#8f1d12';cx.fill()}});cx.shadowBlur=0;tx.needsUpdate=true}
+// lỗ mic, khe thoáng, nút, USB, dây SHT30
+const mk=mat('#17120d');const at=(deg,R,z)=>{const t=deg*Math.PI/180;return V(R*Math.cos(t),R*Math.sin(t),z)};
+const mic=add(G.base,new T.CylinderGeometry(1.1,1.1,1,18),mk);mic.position.copy(at(200,R1,30));mic.rotation.set(0,-(200*Math.PI/180)*-1,Math.PI/2);
+for(const s of[0,180])for(let d=-12;d<=12;d+=6){const k=add(G.base,new T.BoxGeometry(1,12,2),mk);k.position.copy(at(s+d,R1-.1,14));k.rotation.y=(s+d)*Math.PI/180}
+const bt=add(G.base,new T.CylinderGeometry(3.4,3.4,5,28),mat('#c9472f'));bt.position.copy(at(58,R1+1,28));bt.rotation.order='YXZ';bt.rotation.set(0,58*Math.PI/180,Math.PI/2);
+const usb=add(G.base,new T.BoxGeometry(13,8,1),mk);usb.position.copy(V(0,R1-.3,25.2));
+const tube=(pts,r,m)=>add(G.base,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),60,r,10),m);
+tube([[0,44,25],[0,60,24],[-8,78,8],[-40,95,2],[-90,100,2]],2,mat('#e9e9e4'));
+tube([at2(122,44,8),at2(122,58,5),[-60,62,2],[-88,50,2],[-95,30,5]],1.3,mat('#d8d8d0'));
+function at2(d,R,z){const t=d*Math.PI/180;return[R*Math.cos(t),R*Math.sin(t),z]}
+const sht=add(G.base,new T.BoxGeometry(16,12,22),mat('#f2eed8'));sht.position.copy(V(-95,24,6));
+// linh kiện bên trong
+const label=t=>{const c=document.createElement('canvas');c.width=320;c.height=72;const k=c.getContext('2d');k.fillStyle='rgba(255,253,240,.95)';k.fillRect(0,0,320,72);k.fillStyle='#22331a';k.font='600 40px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(t,160,38);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(24,5.4,1);return s};
+const labs=[];
+[['Loa',[-14,14,-34,-6,2,13],'#444'],['Số LED',[-21,21,-30,-28.4,17,41],'#2255aa'],['ESP32-S3',[-9,9,17.5,41,22,26],'#222f66'],['MAX98357A',[-37,-18,-5,13,2,16],'#1c5f99'],['MOSFET',[18,35,-15,19,2,16],'#9a2f2f'],['Wago ×4',[-15,15,-3.5,15,2,34],'#e8e4dc'],['Mic',[-40,-30,-19,-9,26,34],'#2c7a4b']].forEach(([n,d,c])=>{const m=add(G.inn,new T.BoxGeometry(d[1]-d[0],d[5]-d[4],d[3]-d[2]),mat(c));m.position.copy(V((d[0]+d[1])/2,(d[2]+d[3])/2,(d[4]+d[5])/2));const s=label(n);s.position.copy(m.position);s.position.x*=1.9;s.position.z*=1.9;s.position.y=n==="Loa"?-4:n==="Wago ×4"?40:m.position.y;G.inn.add(s);labs.push(s)});
+// phòng
+const mTab=mat('#a98658',{roughness:.85}),tab=add(sc,new T.CylinderGeometry(190,190,6,80),mTab);tab.position.y=-8.2;
+[[28,28],[-28,28],[28,-24],[-28,-24]].forEach(([x,y])=>{const m=add(G.base,new T.CylinderGeometry(4,4,5,20),mk);m.position.copy(V(x,y,-2.5))});
+const wallB=new T.Mesh(new T.PlaneGeometry(1600,1000),mat('#c9c9a8',{roughness:1}));wallB.position.set(0,200,-260);wallB.receiveShadow=true;sc.add(wallB);
+const hemi=new T.HemisphereLight(0xffffff,0x8a7a5a,1),sun=new T.DirectionalLight(0xfff2dc,1);sun.position.set(-140,220,200);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-160,right:160,top:200,bottom:-80,far:700});sc.add(hemi,sun);
+const glow=new T.PointLight(0xffa64d,0,700,1.6);glow.position.set(0,110,70);sc.add(glow);
+const glow2=new T.PointLight(0xffa64d,0,700,1.6);glow2.position.set(0,120,-90);sc.add(glow2);
+// trạng thái
+let on=true,lv=.5,night=true,spin=false,yaw=.45,pitch=.16,show=0,disp=true,until=0;
+function reading(){const now=performance.now(),t=+$('rT').value,h=+$('rH').value;
+const act=now<until,al=$('bDisp').getAttribute('aria-pressed')==='true';
+if(!act&&!al){const k='off'+night;if(k!==show){show=k;digits('    ',-1,0,night)}return}
+const phase=act?(until-now>5000?0:1):Math.floor(now/5000)%2,pw=act?2:1,k=[phase,t,h,pw,night].join();
+if(k===show)return;show=k;
+if(phase===0){const n=Math.round(t*10);digits(String(Math.floor(n/100))+Math.floor(n/10)%10+n%10+'C',1,pw,night)}else digits(String(h).padStart(2,' ')+' H',-1,pw,night)}
+const tap=()=>{on=!on;until=performance.now()+10000};
+const press=(id,v)=>$(id).setAttribute('aria-pressed',v?'true':'false');
+$('bTap').onclick=tap;
+$('bNight').onclick=()=>{night=!night;press('bNight',night)};
+$('bSpin').onclick=()=>{spin=!spin;press('bSpin',spin)};
+$('bDisp').onclick=()=>press('bDisp',$('bDisp').getAttribute('aria-pressed')!=='true');
+document.querySelectorAll('[data-v]').forEach(k=>k.onclick=()=>{yaw=-(+k.dataset.v);spin=false;press('bSpin',false)});
+let drag=null;const el=rn.domElement;
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);yaw+=dx*.01;pitch=Math.max(-.05,Math.min(1.1,pitch+dy*.006));drag.x=e.clientX;drag.y=e.clientY});
+const ray=new T.Raycaster();
+el.addEventListener('pointerup',e=>{if(drag&&drag.m<8){const q=el.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cam);const h=ray.intersectObjects(G.body.children);if(h.length&&h[0].object===pit)tap()}drag=null});
+el.addEventListener('pointercancel',()=>drag=null);
+let W=0,Hh=0;
+const size=()=>{W=host.clientWidth;Hh=host.clientHeight;rn.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(size);ro.observe(host);size();
+const C=(h)=>new T.Color(h).convertSRGBToLinear();
+const eG=C('#b9d84a'),eF=C('#ffe9a0'),eP=C('#ff9a2e');
+function frame(){
+const L=+$('rL').value;$('oL').textContent=L+'%';$('oT').textContent=(+$('rT').value).toFixed(1).replace('.',',')+'°C';$('oH').textContent=$('rH').value+'%';
+const X=+$('rX').value/100;$('oX').textContent=Math.round(X*100)+'%';
+lv+=((on?Math.pow(L/100,.6):0)-lv)*.08;if(spin)yaw+=.008;
+root.rotation.y=yaw;
+G.inn.position.y=X*52;G.deck.position.y=baseH+X*100;G.body.position.y=baseH+deckT+X*165;
+labs.forEach(s=>{s.visible=X>.35});G.inn.visible=X>.02;
+mBody.emissive.copy(eG);mBody.emissiveIntensity=lv*(night?.55:.3);mFace.emissive.copy(eF);mFace.emissiveIntensity=lv*(night?.75:.3);mPit.emissive.copy(eP);mPit.emissiveIntensity=lv*(night?1.1:.7);mLed.emissive.copy(eF);mLed.emissiveIntensity=lv*1.2;mCheek.emissive.copy(C('#e08060'));mCheek.emissiveIntensity=lv*.4;
+glow.intensity=night?lv*.45:lv*.2;glow2.intensity=night?lv*.22:0;
+hemi.intensity=night?.1:.85;sun.intensity=night?.12:1.1;hemi.color.set(night?0x8fa4ff:0xffffff);sun.color.set(night?0x8fa4ff:0xfff2dc);
+sc.background=C(night?'#10162b':'#dfe3c4');
+reading();
+const cy=66+X*82,dist=(380+X*330)*Math.max(1,.95/cam.aspect);cam.position.set(0,cy+Math.sin(pitch)*dist,Math.cos(pitch)*dist);cam.lookAt(0,cy,0);
+rn.render(sc,cam);requestAnimationFrame(frame)}
+until=performance.now()+10000;
+if(location.hash==='#sau')yaw=-2.6;if(location.hash==='#roi')$('rX').value=100;if(location.hash==='#ngay'){night=false;press('bNight',false);on=false}
+frame();
+}catch(e){fail('Trình duyệt không hiển thị được mô hình 3D. Hãy thử Chrome hoặc bật tăng tốc đồ họa.');console.error(e)}
+}
+</script>

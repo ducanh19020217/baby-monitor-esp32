@@ -1,0 +1,185 @@
+// Dựng STL từ thông số trong avocado_lamp.scad bằng thư viện Manifold, kèm kiểm tra lưới và va chạm.
+// Cài: npm i manifold-3d@3.0.1   Chạy: node make_stl.mjs
+// Hình dạng chép theo các module trong file .scad; sửa hình ở một bên thì phải sửa cả bên kia.
+import fs from 'fs';
+import path from 'path';
+import {createRequire} from 'module';
+import {pathToFileURL, fileURLToPath} from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const req = createRequire(path.join(process.env.MANIFOLD_DIR || here, 'x.js'));
+const Module = (await import(pathToFileURL(req.resolve('manifold-3d')).href)).default;
+const wasm = await Module(); wasm.setup();
+const {Manifold: M, CrossSection: X} = wasm;
+
+// ---- thông số ----
+const src = fs.readFileSync(path.join(here, 'avocado_lamp.scad'), 'utf8').split('module egg')[0].replace(/\/\/.*$/gm, '');
+const names = [], vals = [];
+for (const m of src.matchAll(/(\$?\w+)\s*=\s*([^;]+);/g)) {
+  if (m[1] === 'part' || m[1] === '$fn') continue;
+  vals.push(new Function(...names, 'return ' + m[2])(...vals)); names.push(m[1]);
+}
+const P = Object.fromEntries(names.map((n, i) => [n, vals[i]]));
+const {wall, gap, eps, big_r, big_z, top_r, top_z, face_y, pit_r, pit_h, pit_z, pit_lip, pit_t, pit_lip_t, face_t, face_in, feat_t,
+  eye_x, eye_z, eye_r, eye_w, nose_z, nose_d, mouth_z, mouth_r, mouth_w, arm_r, hand_r, shoulder, elbow, hand, peg_d, foot_pos, foot_size,
+  foot_screw, use_hair, lash_w, cheek_x, cheek_z, cheek_r, leaf, grass_r, grass_at, base_r1, base_r2, base_h, base_wall, floor_t, front_y,
+  deck_t, lip_h, lip_t, lip_screw_z, boss_r, boss_angles, post_r, post_t, post_h, spk_d, spk_pos, esp_l, esp_back, esp_lift, usb_w, usb_h,
+  usb_z, disp_z, win_w, win_hh, win_t, mod_l, mod_w, mod_x, mod_y, mic_a, mic_z, btn_a, btn_z, btn_d} = P;
+
+// ---- công cụ ----
+const F = 96, rad = a => a * Math.PI / 180;
+const sph = (r, n = F) => M.sphere(r, n);
+const cyl = (h, r, r2 = r, n = F) => M.cylinder(h, r, r2, n);
+const box = s => M.cube(s);
+const T = (m, x, y, z) => m.translate([x, y, z]);
+const Rz = (m, a) => m.rotate([0, 0, a]);
+const U = a => M.union(a), H = a => M.hull(a);
+const circ = (r, x = 0, y = 0, n = F) => X.circle(r, n).translate([x, y]);
+const xcyl = (h, d, n = 24) => cyl(h, d / 2, d / 2, n).rotate([0, 90, 0]);      // trục +X
+
+const egg = (o = 0) => H([T(sph(big_r - o), 0, 0, big_z), T(sph(top_r - o), 0, 0, top_z)])
+  .intersect(T(box([200, 200, 200]), -100, face_y + o, 0));
+const EGG = egg(), INN = egg(wall);
+
+function body() {
+  let m = EGG.subtract(T(INN, 0, 0, -eps));
+  m = m.subtract(T(cyl(wall + 2, pit_r + gap).rotate([-90, 0, 0]), 0, face_y - 1, pit_z));
+  for (const a of [60, 120]) m = m.subtract(Rz(T(xcyl(30, 2.8), 20, 0, lip_screw_z), a));
+  if (use_hair) m = m.subtract(T(cyl(30, 1.4, 1.4, 24), 0, 0, top_z));
+  for (const s of [-1, 1]) m = m.subtract(T(cyl(30, (peg_d + gap) / 2, (peg_d + gap) / 2, 32).rotate([0, s * 90, 0]), s * 20, shoulder[1], shoulder[2]));
+  return m;
+}
+function face2d() {
+  const a = circ(Math.sqrt(big_r ** 2 - face_y ** 2), 0, big_z), b = circ(Math.sqrt(top_r ** 2 - face_y ** 2), 0, top_z);
+  return X.hull([a, b]).intersect(X.square([200, 200]).translate([-100, 0])).offset(-face_in, 'Miter').subtract(circ(pit_r + gap, 0, pit_z));
+}
+function arc2d(ra, w, a0, a1, n = 24) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(X.hull([i, i + 1].map(k => { const a = rad(a0 + (a1 - a0) * k / n); return circ(w / 2, ra * Math.cos(a), ra * Math.sin(a), 20); })));
+  return X.union(out);
+}
+function lashes() {
+  const out = [];
+  for (const s of [-1, 1]) for (const a of [200, 232]) {
+    const k = rad(s > 0 ? 540 - a : a), x = s * eye_x + eye_r * Math.cos(k), y = eye_z + eye_r * Math.sin(k);
+    out.push(X.hull([circ(lash_w / 2, x, y, 16), circ(lash_w / 2, x + s * 1.7, y - 1.5, 16)]));
+  }
+  return X.union(out);
+}
+function face() {
+  let m = face2d().extrude(face_t);
+  for (const s of [-1, 1]) m = m.subtract(T(cyl(1, cheek_r), s * cheek_x, cheek_z, face_t - 0.4));
+  const f = X.union([lashes(), ...[-1, 1].map(s => arc2d(eye_r, eye_w, 200, 340).translate([s * eye_x, eye_z])),
+    X.circle(nose_d / 2, 24).scale([1.3, 1]).translate([0, nose_z]), arc2d(mouth_r, mouth_w, 220, 320).translate([0, mouth_z])]);
+  return m.add(T(f.extrude(feat_t + eps), 0, 0, face_t - eps));
+}
+const fitCut = () => U([egg(-0.15), T(face2d().offset(face_in, 'Miter').extrude(face_t + 0.2).rotate([90, 0, 0]), 0, face_y + 0.1, 0)]);
+const FIT = fitCut();
+function armL() {
+  const at = (p, r) => T(sph(r, 64), ...p);
+  return U([H([at(shoulder, arm_r), at(elbow, arm_r)]), H([at(elbow, arm_r), at(hand, hand_r)])]).subtract(FIT)
+    .add(T(xcyl(7, peg_d, 32), -34, shoulder[1], shoulder[2]));
+}
+function footL() {
+  return T(sph(1, 64).scale(foot_size), ...foot_pos).intersect(T(box([200, 200, 100]), -100, -100, 0)).subtract(FIT)
+    .subtract(T(cyl(6, 1.05, 1.05, 24), foot_screw[0], foot_screw[1], -1));
+}
+const mir = m => m.mirror([1, 0, 0]);
+function pit() {
+  const R = (pit_r ** 2 + pit_h ** 2) / (2 * pit_h), z0 = wall + pit_lip_t + face_t;
+  const cap = r => T(sph(r), 0, 0, pit_h - R).intersect(T(box([100, 100, 50]), -50, -50, 0));
+  return U([cyl(pit_lip_t, pit_r + pit_lip), cyl(z0, pit_r), T(cap(R), 0, 0, z0 - eps)])
+    .subtract(U([T(cyl(z0 + 2 * eps, pit_r - pit_t), 0, 0, -eps), T(cap(R - pit_t), 0, 0, z0 - eps)]));
+}
+function hair() {
+  return U([T(cyl(6, 7.5, 4), 0, 0, top_z + top_r - 4), H([T(sph(3.4, 48), 0, 0, 93), T(sph(2.8, 48), 0.5, 0, 99)]),
+    H([T(sph(2.8, 48), 0.5, 0, 99), T(sph(2.3, 48), 3.5, 0, 104)]),
+    T(sph(1, 64).scale(leaf).rotate([0, 22, 0]), -10, 0, 97.5), T(sph(1, 64).scale(leaf).rotate([0, -28, 0]), 11, 0, 98.5)])
+    .subtract(egg(-0.15)).subtract(T(cyl(11, 1.05, 1.05, 24), 0, 0, 88));
+}
+const lip2d = o => INN.slice(eps).offset(-o, 'Miter');
+const frontCut = (d = 0) => T(box([200, 100, 300]), -100, front_y + d - 100, -1);
+function deck() {
+  const parts = [cyl(deck_t, base_r2).subtract(frontCut())];
+  for (let a = -24; a <= 204; a += 12) {
+    if (Math.abs(a - 45) <= 9 || Math.abs(a - 135) <= 9) continue;
+    const r = grass_r - (Math.abs(a) % 24 === 0 ? 0 : 0.9);
+    parts.push(Rz(T(sph(r, 40).intersect(T(box([20, 20, 20]), -10, -10, -2)), grass_at, 0, 2), a));
+  }
+  parts.push(T(lip2d(gap).subtract(lip2d(gap + lip_t)).extrude(lip_h), 0, 0, deck_t - eps));
+  parts.push(T(cyl(post_h, post_r), 0, 0, deck_t - eps));
+  const cut = [T(cyl(post_h + 10, post_r - post_t), 0, 0, -1), T(box([post_r + 2, 4, 7]), 0, -2, deck_t + 0.5)];
+  for (const a of boss_angles) cut.push(Rz(T(cyl(10, 1.4, 1.4, 24), boss_r, 0, -1), a));
+  for (const s of [-1, 1]) cut.push(T(cyl(10, 1.4, 1.4, 24), s * foot_screw[0], foot_screw[1], -1));
+  for (const a of [60, 120]) cut.push(Rz(T(xcyl(30, 2.1), 15, 0, deck_t + lip_screw_z), a));
+  return U(parts).subtract(U(cut));
+}
+function base() {
+  const outer = cyl(base_h, base_r1, base_r2);
+  let m = outer.subtract(frontCut());
+  m = m.subtract(T(cyl(base_h, base_r1 - base_wall, base_r2 - base_wall), 0, 0, floor_t).subtract(frontCut(base_wall)));
+  const cut = [T(box([win_w, base_wall + 2, win_hh]), -win_w / 2, front_y - 1, disp_z - win_hh / 2)];
+  for (const r of [0, 5, 10]) for (let i = 0; i <= Math.max(0, r - 1); i++)
+    cut.push(T(Rz(T(cyl(10, 1.25, 1.25, 16), r, 0, 0), i * 360 / Math.max(1, r)), spk_pos[0], spk_pos[1], -1));
+  cut.push(T(box([usb_w, 12, usb_h]), -usb_w / 2, base_r2 - 6, usb_z - usb_h / 2));
+  cut.push(Rz(T(box([12, 12, 5]), 38, -6, 6), 122));
+  cut.push(Rz(T(xcyl(14, btn_d, 32), 36, 0, btn_z), btn_a), Rz(T(xcyl(14, 2.2, 20), 36, 0, mic_z), mic_a));
+  for (const s of [0, 180]) for (let a = -12; a <= 12; a += 6) cut.push(Rz(T(box([12, 2, 12]), 38, -1, 8), s + a));
+  m = m.subtract(U(cut));
+  for (const a of boss_angles) {
+    const b = U([cyl(base_h, 3.2), T(box([6, 6.4, base_h]), 0, -3.2, 0)]).subtract(T(cyl(13, 1.05, 1.05, 24), 0, 0, base_h - 12));
+    m = m.add(Rz(T(b, boss_r, 0, 0), a).intersect(outer));
+  }
+  m = m.add(T(cyl(4, spk_d / 2 + gap + 1.5).subtract(T(cyl(10, spk_d / 2 + gap), 0, 0, -1)), spk_pos[0], spk_pos[1], floor_t - eps));
+  for (const s of [-1, 1]) m = m.add(T(box([2, esp_l - 4, esp_lift]), s * 3.5 - 1, esp_back - esp_l + 1, floor_t - eps));
+  m = m.add(T(box([9, 1.6, esp_lift + 2]), -4.5, esp_back - esp_l - gap - 1.6, floor_t - eps));
+  const tray = T(box([mod_l + 2 * gap + 2, mod_w + 2 * gap + 2, 2]), -mod_l / 2 - gap - 1, -mod_w / 2 - gap - 1, 0)
+    .subtract(T(box([mod_l + 2 * gap, mod_w + 2 * gap, 10]), -mod_l / 2 - gap, -mod_w / 2 - gap, -1));
+  return m.add(T(tray, -mod_x, mod_y, floor_t - eps));
+}
+const win = () => box([win_w + 6, win_hh + 6, win_t]);
+
+// ---- dựng, kiểm tra, xuất ----
+const A = {body: body(), face: face(), pit: pit(), arm_l: armL(), foot_l: footL(), deck: deck(), base: base(), win: win()};
+A.arm_r = mir(A.arm_l); A.foot_r = mir(A.foot_l);
+if (use_hair) A.hair = hair();
+let bad = 0, total = 0;
+const dir = path.join(here, 'stl'); fs.mkdirSync(dir, {recursive: true});
+for (const [n, m] of Object.entries(A)) {
+  const b = m.boundingBox(), comp = m.decompose().filter(c => c.volume() > 0.01).length, v = m.volume() / 1000;
+  total += v;
+  const ok = m.status().value === 0 && comp === 1;
+  if (!ok) bad++;
+  console.log(`${n.padEnd(7)} ${[0, 1, 2].map(i => (b.max[i] - b.min[i]).toFixed(1)).join(' x ')} mm  ${(v * 1.27).toFixed(1)} g  khoi=${comp} ${ok ? 'ok' : 'LOI ' + m.status().value}`);
+  const mesh = T(m, -(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]).getMesh();
+  const tri = mesh.triVerts, vp = mesh.vertProperties, np = mesh.numProp, buf = Buffer.alloc(84 + tri.length / 3 * 50);
+  buf.writeUInt32LE(tri.length / 3, 80);
+  for (let t = 0; t < tri.length / 3; t++) {
+    const p = [0, 1, 2].map(k => [0, 1, 2].map(c => vp[tri[3 * t + k] * np + c]));
+    const u = p[1].map((x, c) => x - p[0][c]), w = p[2].map((x, c) => x - p[0][c]);
+    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn) || 1;
+    [...nn.map(x => x / l), ...p.flat()].forEach((x, c) => buf.writeFloatLE(x, 84 + t * 50 + c * 4));
+  }
+  fs.writeFileSync(path.join(dir, n + '.stl'), buf);
+}
+console.log('Tổng in đặc khoảng', (total * 1.27).toFixed(0), 'g PETG');
+
+// vị trí lắp ráp
+const zB = base_h + deck_t;
+const Q = {base: A.base, deck: T(A.deck, 0, 0, base_h), body: T(A.body, 0, 0, zB), face: T(A.face.rotate([90, 0, 0]), 0, face_y, zB),
+  pit: T(A.pit.rotate([90, 0, 0]), 0, face_y + wall + pit_lip_t, pit_z + zB),
+  win: T(A.win.rotate([90, 0, 0]), -(win_w + 6) / 2, front_y + base_wall + win_t, disp_z - win_hh / 2 - 3)};
+for (const n of ['arm_l', 'arm_r', 'foot_l', 'foot_r']) Q[n] = T(A[n], 0, 0, zB);
+if (A.hair) Q.hair = T(A.hair, 0, 0, zB);
+// linh kiện (kích thước giả định)
+const bx = (a, b, c, d, e, f) => T(box([b - a, d - c, f - e]), a, c, e);
+Object.assign(Q, {'~loa': T(cyl(12, spk_d / 2), spk_pos[0], spk_pos[1], floor_t + 0.05), '~esp': bx(-9, 9, 17.5, 41, 22.05, 26), '~man_hinh': bx(-21, 21, -30, -28.4, 17, 41),
+  '~chu_so': bx(-15.5, 15.5, -36, -30, 22, 36), '~max': bx(-mod_x - 9.5, -mod_x + 9.5, mod_y - 9, mod_y + 9, 2.05, 30), '~mosfet': bx(17.5, 35.5, -15, 19, 2.05, 30),
+  '~wago': bx(-15, 15, -3.5, 15.2, 2.05, 36), '~led': T(cyl(post_h, post_r + 3).subtract(T(cyl(99, post_r + 0.05), 0, 0, -1)), 0, 0, zB)});
+const k = Object.keys(Q);
+for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) {
+  const v = Q[k[i]].intersect(Q[k[j]]).volume();
+  if (v > 0.5) { bad++; console.log('VA CHAM', k[i], k[j], v.toFixed(2), 'mm3'); }
+}
+const all = U(k.filter(n => n[0] !== '~').map(n => Q[n])).boundingBox();
+console.log('Lắp xong', [0, 1, 2].map(i => (all.max[i] - all.min[i]).toFixed(1)).join(' x '), 'mm;', bad ? bad + ' LỖI' : 'không lỗi');
+process.exit(bad ? 1 : 0);

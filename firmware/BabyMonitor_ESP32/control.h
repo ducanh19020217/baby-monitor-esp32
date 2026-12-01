@@ -9,7 +9,7 @@ const uint32_t SOOTHE_MS      = 10 * MIN_MS;  // mỗi lần khóc dỗ 10 phút
 const uint32_t SOOTHE_MAX_MS  = 25 * MIN_MS;  // khóc tiếp cũng không quá 25 phút/lượt
 const uint32_t COOLDOWN_MS    = 5 * MIN_MS;   // nghỉ sau khi hết lượt
 const uint32_t MANUAL_LOCK_MS = 15 * MIN_MS;  // tắt tay thì khóa tự động 15 phút
-const uint32_t MANUAL_ON_MS   = 60 * MIN_MS;  // đèn/nhạc bật tay tự tắt; 0 = không tự tắt
+const uint32_t MANUAL_ON_MS   = 60 * MIN_MS;  // mặc định: đèn/nhạc bật tay tự tắt
 const uint32_t CRY_ALERT_MS   = 5 * MIN_MS;   // còn khóc sau 5 phút thì báo
 const uint32_t CRY_GAP_MS     = 10 * MIN_MS;  // im 10 phút thì coi là đợt khóc mới
 const uint32_t PING_LOST_MS   = 30 * MIN_MS;  // mất tín hiệu điện thoại cũ
@@ -18,10 +18,13 @@ const uint32_t PLAY_MS   = 120000UL;          // phát nhạc 2 phút thì ngừ
 const uint32_t LISTEN_MS = 12000UL;           // nghe 12 giây
 const uint8_t  SENSOR_FAILS   = 6;            // 6 lần x 10s
 const float    TEMP_HYST      = 0.5f;
-const float    SOOTHE_LIGHT   = 5;            // % độ sáng khi dỗ bé
+const uint32_t HUM_REPEAT_MS  = 6 * 60 * MIN_MS; // độ ẩm: nhắc lại mỗi 6 giờ
+const float    HUM_HYST       = 3;
+const float    TOUCH_LIGHT_MAX = 60;          // bật bằng chạm/nút không sáng quá mức này
+const float    SOOTHE_LIGHT   = 20;           // % độ sáng khi dỗ bé
 }
 
-enum Event : uint8_t { EV_TEMP = 1, EV_SENSOR = 2, EV_CRY = 4, EV_PHONE = 8, EV_CRY_NEW = 16, EV_MIC = 32 };
+enum Event : uint8_t { EV_TEMP = 1, EV_SENSOR = 2, EV_CRY = 4, EV_PHONE = 8, EV_CRY_NEW = 16, EV_MIC = 32, EV_HUM = 64 };
 enum Gesture : uint8_t { G_NONE, G_SINGLE, G_DOUBLE, G_HOLD_START, G_HOLD_END };
 
 // ---- Chạm: 1 lần / 2 lần / giữ ----
@@ -52,13 +55,16 @@ class Controller {
  public:
   // Cài đặt
   bool  autoEnabled = true;
-  float brightness = 10;             // % khi bật đèn bằng tay
+  float brightness = 30;             // % khi bật đèn bằng tay
   float tempLow = 20, tempHigh = 28; // đổi được trên Blynk
+  float humLow = 35, humHigh = 75;
+  uint32_t manualOnMs = cfg::MANUAL_ON_MS;   // hẹn giờ tắt, đổi được
 
   // -- đầu ra --
   bool  soothing() const { return _soothing; }
   bool  lightOn()  const { return lightTarget() > 0; }
   bool  musicOn()  const { return _manualMusic || (_soothing && !_musicMuted); }
+  bool  sootheMusic() const { return _soothing && !_musicMuted; }  // dùng bài dỗ bé hay bài bật tay
   bool  slowFade() const { return !_manualLight && _soothing; }   // sáng dần chậm khi dỗ
   float lightTarget() const {
     if (_manualLight) return brightness;
@@ -103,7 +109,10 @@ class Controller {
       if (_soothing) { _musicMuted = true; endIfAllMuted(now); }
     }
   }
-  void toggleLight(uint32_t now) { setLight(!lightOn(), now); }
+  void toggleLight(uint32_t now) {
+    if (!lightOn() && brightness > cfg::TOUCH_LIGHT_MAX) brightness = cfg::TOUCH_LIGHT_MAX;
+    setLight(!lightOn(), now);
+  }
   void toggleMusic(uint32_t now) { setMusic(!musicOn(), now); }
   void setBrightness(float b) { brightness = b < 1 ? 1 : (b > 100 ? 100 : b); }
   void ping(uint32_t now) { _lastPing = now; _phoneLost = false; _phoneSeen = true; }
@@ -115,6 +124,11 @@ class Controller {
         _tempBad = true; _tempAt = now; _events |= EV_TEMP;
       }
     } else if (t >= tempLow + cfg::TEMP_HYST && t <= tempHigh - cfg::TEMP_HYST) _tempBad = false;
+  }
+  void onHum(float h, uint32_t now) {
+    if (h < humLow || h > humHigh) {
+      if (!_humBad || now - _humAt >= cfg::HUM_REPEAT_MS) { _humBad = true; _humAt = now; _events |= EV_HUM; }
+    } else if (h >= humLow + cfg::HUM_HYST && h <= humHigh - cfg::HUM_HYST) _humBad = false;
   }
   void onSensorFail() {
     if (_fails < 255) _fails++;
@@ -130,10 +144,8 @@ class Controller {
     if (_soothing && (now - _sootheUntilBase >= cfg::SOOTHE_MS || now - _sootheStart >= cfg::SOOTHE_MAX_MS))
       endSoothe(now, cfg::COOLDOWN_MS);
     if (_locked && now - _lockAt >= _lockLen) _locked = false;
-    if (cfg::MANUAL_ON_MS) {
-      if (_manualLight && now - _lightAt >= cfg::MANUAL_ON_MS) _manualLight = false;
-      if (_manualMusic && now - _musicAt >= cfg::MANUAL_ON_MS) _manualMusic = false;
-    }
+    if (_manualLight && now - _lightAt >= manualOnMs) _manualLight = false;
+    if (_manualMusic && now - _musicAt >= manualOnMs) _manualMusic = false;
     if (_crying && now - _cryLast >= cfg::CRY_GAP_MS) _crying = false;
     if (_phoneSeen && !_phoneLost && now - _lastPing >= cfg::PING_LOST_MS) { _phoneLost = true; _events |= EV_PHONE; }
   }
@@ -156,7 +168,8 @@ class Controller {
   bool _soothing = false, _manualLight = false, _manualMusic = false;
   bool _lightMuted = false, _musicMuted = false, _locked = false;
   bool _crying = false, _cryAlerted = false, _tempBad = false, _sensorLost = false, _phoneLost = false;
-  bool _phoneSeen = false, _micLost = false;
+  bool _phoneSeen = false, _micLost = false, _humBad = false;
+  uint32_t _humAt = 0;
   uint8_t _fails = 0, _events = 0;
   uint32_t _sootheStart = 0, _sootheUntilBase = 0, _lockAt = 0, _lockLen = 0;
   uint32_t _lightAt = 0, _musicAt = 0, _cryFirst = 0, _cryLast = 0, _tempAt = 0, _lastPing = 0;

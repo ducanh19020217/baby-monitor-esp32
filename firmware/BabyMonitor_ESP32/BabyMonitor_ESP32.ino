@@ -1,6 +1,7 @@
 // Đèn ngủ bé bơ - ESP32-S3 (SuperMini / S3-Zero), đã biên dịch với arduino-esp32 core 4.0.0
 // Arduino IDE: Board "ESP32S3 Dev Module", USB CDC On Boot: Enabled, Flash Size: 4MB,
-//              Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)"
+//              Partition Scheme: "Custom" (dùng partitions.csv cạnh file này)
+// Lần đầu phải nạp qua USB vì đổi cách chia bộ nhớ.
 // Thư viện: Blynk, Adafruit SHT31 Library
 #include "secrets.h"
 
@@ -10,12 +11,16 @@
 #include <WebServer.h>
 #include <ArduinoOTA.h>
 #include <Preferences.h>
+#include <LittleFS.h>
 #include <Wire.h>
 #include <ESP_I2S.h>
 #include "Adafruit_SHT31.h"
 #include "control.h"
 #include "audio.h"
 #include "cry.h"
+#include "display.h"
+#include "clip.h"
+#include "web_page.h"
 
 static_assert(sizeof(LAN_KEY) > 12, "LAN_KEY phai tu 12 ky tu");
 
@@ -24,6 +29,8 @@ const int PIN_TOUCH = 1;
 const int PIN_I2S_BCLK = 4, PIN_I2S_LRC = 5, PIN_I2S_DIN = 6, PIN_AMP_SD = 7;
 const int PIN_SDA = 8, PIN_SCL = 9;
 const int PIN_LED = 10;
+const int PIN_BTN = 2;                                          // nút phụ, nối xuống 3V3
+const int PIN_TM_CLK = 44, PIN_TM_DIO = 3;                      // TM1637 (44 in chữ RX trên S3-Zero)
 const int PIN_MIC_SCK = 11, PIN_MIC_WS = 12, PIN_MIC_SD = 13;   // INMP441, L/R nối GND
 
 // ---- Giới hạn phần cứng ----
@@ -42,13 +49,17 @@ struct Lock {
 };
 Controller ctl;
 float  gTemp = NAN, gHum = NAN;
-int    gTrack = 1;
+int    gTrack = 1;                  // bài khi bé khóc (1-5; 4, 5 là nhạc tải lên)
+int    gTrackM = 1;                 // bài khi bật tay
 int    gVolume = 40;                // 0-100% của VOL_MAX
 int    gSens = 50;                  // độ nhạy mic 1-100
+bool   gAlways = false;             // luôn hiện số
 bool   gSave = false;               // cần lưu cài đặt
 
 volatile float    audioGain = 0;    // loop() ghi, audioTask đọc
 volatile int      audioTrack = 1;
+volatile bool     fsBusy = false;   // đang ghi/xóa nhạc: audioTask phải đóng file
+volatile bool     fsReleased = true;
 volatile bool     ampIdle = true;   // audioTask ghi: loa đã tắt hẳn
 volatile bool     listenNow = false; // loop() ghi: mic được phép nghe
 volatile bool     micHeard = false; // micTask ghi: vừa nghe thấy khóc
@@ -62,13 +73,38 @@ I2SClass i2s;
 I2SClass micI2s;
 
 // ================= Âm thanh =================
+struct FsSource {
+  File f;
+  bool rewind() { return f && f.seek(adpcm::HEADER); }
+  int read(uint8_t* b, int n) { return f.read(b, n); }
+};
+String slotPath(int slot) { return String("/t") + slot + ".bba"; }
+
+// Mở bài tải lên; false nếu không có hoặc hỏng
+bool openClip(FsSource& src, ClipPlayer<FsSource>& clip, int slot) {
+  clip.stop();
+  if (src.f) src.f.close();
+  if (!LittleFS.exists(slotPath(slot))) return false;
+  src.f = LittleFS.open(slotPath(slot), "r");
+  uint8_t h[adpcm::HEADER];
+  if (!src.f || src.f.read(h, sizeof(h)) != sizeof(h)) return false;
+  uint32_t n = adpcm::samples(h, src.f.size());
+  return n && clip.start(&src, n, SoundGen::RATE);
+}
+
 void audioTask(void*) {
   static int16_t buf[256 * 2];
   static SoundGen gen;
+  static FsSource src;
+  static ClipPlayer<FsSource> clip;
+  int opened = 0;                   // bài 4/5 đang mở, 0 = không
   float g = 0;
   bool amp = false;
   for (;;) {
     float target = audioGain;
+    if (fsBusy) target = 0;
+    if (opened && (fsBusy || (target <= 0 && g < 0.0005f))) { clip.stop(); src.f.close(); opened = 0; }
+    fsReleased = opened == 0;
     if (target <= 0 && g < 0.0005f) {
       if (amp) { digitalWrite(PIN_AMP_SD, LOW); amp = false; }
       ampIdle = true;
@@ -79,9 +115,16 @@ void audioTask(void*) {
     ampIdle = false;
     if (!amp) { digitalWrite(PIN_AMP_SD, HIGH); amp = true; }
     int track = audioTrack;
+    if (track != opened && opened) { clip.stop(); src.f.close(); opened = 0; }
+    if (track >= 4 && !opened && !fsBusy) {
+      fsReleased = false;
+      if (openClip(src, clip, track)) opened = track;
+      else if (src.f) src.f.close();
+    }
+    if (track >= 4 && !(opened && clip.ok())) track = 1;   // không có bài: dùng white noise
     for (int i = 0; i < 256; i++) {
       g += (target - g) * (target < g ? 0.0001f : 0.00003f);   // to dần ~4 giây, nhỏ dần ~2 giây
-      int16_t s = (int16_t)(gen.next(track) * g * 32767.0f);
+      int16_t s = (int16_t)((track >= 4 ? clip.next() : gen.next(track)) * g * 32767.0f);
       buf[2 * i] = buf[2 * i + 1] = s;
     }
     i2s.write((const uint8_t*)buf, sizeof(buf));
@@ -121,7 +164,7 @@ void micTask(void*) {
 bool blynkDirty = true;             // cần gửi lại toàn bộ trạng thái
 
 BLYNK_CONNECTED() {
-  Blynk.syncVirtual(V4, V5, V9, V10, V11, V13);
+  Blynk.syncVirtual(V4, V5, V9, V10, V11, V13, V14, V15, V16, V17, V18);
   blynkDirty = true;
 }
 BLYNK_WRITE(V0) {
@@ -130,7 +173,9 @@ BLYNK_WRITE(V0) {
   if (on) ctl.startSoothe(millis()); else ctl.stopSoothe(millis());
 }
 BLYNK_WRITE(V4) { Lock l; ctl.autoEnabled = param.asInt() == 1; }
-BLYNK_WRITE(V5) { int t = param.asInt(); if (t >= 1 && t <= 3) { Lock l; gTrack = t; gSave = true; } }
+BLYNK_WRITE(V5) { int t = param.asInt(); if (t >= 1 && t <= 5) { Lock l; gTrack = t; gSave = true; } }
+BLYNK_WRITE(V17) { int t = param.asInt(); if (t >= 1 && t <= 5) { Lock l; gTrackM = t; gSave = true; } }
+BLYNK_WRITE(V18) { int m = param.asInt(); if (m >= 5 && m <= 240) { Lock l; ctl.manualOnMs = m * cfg::MIN_MS; gSave = true; } }
 BLYNK_WRITE(V6) {
   if (param.asInt() != 1) return;
   { Lock l; ctl.onCry(millis(), true); }
@@ -143,6 +188,9 @@ BLYNK_WRITE(V10) { float t = param.asFloat(); if (t >= 22 && t <= 40) { Lock l; 
 BLYNK_WRITE(V11) { float t = param.asFloat(); if (t >= 10 && t < 22) { Lock l; ctl.tempLow = t; } }
 BLYNK_WRITE(V12) { bool on = param.asInt() == 1; Lock l; ctl.setMusic(on, millis()); }
 
+BLYNK_WRITE(V14) { bool on = param.asInt() == 1; Lock l; gAlways = on; gSave = true; }
+BLYNK_WRITE(V15) { float h = param.asFloat(); if (h >= 50 && h <= 100) { Lock l; ctl.humHigh = h; } }
+BLYNK_WRITE(V16) { float h = param.asFloat(); if (h >= 5 && h < 50) { Lock l; ctl.humLow = h; } }
 BLYNK_WRITE(V13) { int s = param.asInt(); if (s >= 1 && s <= 100) { Lock l; gSens = s; gSave = true; } }
 
 void blynkPush() {
@@ -153,14 +201,21 @@ void blynkPush() {
   static uint8_t pending = 0;       // cảnh báo chờ gửi, không mất khi rớt mạng
 
   bool a, b, c; int br; float t, h;
+  int cur[4];                       // cài đặt đổi trên web: báo lại app
+  static int sent[4] = {-1, -1, -1, -1};
   {
     Lock l;
     a = ctl.soothing(); b = ctl.lightOn(); c = ctl.musicOn();
     br = (int)(ctl.brightness + 0.5f); t = gTemp; h = gHum;
+    cur[0] = gTrack; cur[1] = gVolume; cur[2] = gTrackM; cur[3] = ctl.manualOnMs / cfg::MIN_MS;
     pending |= ctl.takeEvents();
   }
+  if (sent[0] < 0) memcpy(sent, cur, sizeof(cur));
   if (!Blynk.connected()) return;
 
+  static const int PIN[4] = {V5, V9, V17, V18};
+  for (int k = 0; k < 4; k++)
+    if (cur[k] != sent[k]) { Blynk.virtualWrite(PIN[k], cur[k]); sent[k] = cur[k]; }
   if (blynkDirty || a != s0)  { Blynk.virtualWrite(V0, a ? 1 : 0); s0 = a; }
   if (blynkDirty || b != s7)  { Blynk.virtualWrite(V7, b ? 1 : 0); s7 = b; }
   if (blynkDirty || c != s12) { Blynk.virtualWrite(V12, c ? 1 : 0); s12 = c; }
@@ -182,9 +237,14 @@ void blynkPush() {
     evAt = millis();
     if (pending & EV_CRY_NEW)     { Blynk.logEvent("be_khoc", "Nghe thấy tiếng bé khóc"); pending &= ~EV_CRY_NEW; }
     else if (pending & EV_CRY)    { Blynk.logEvent("be_khoc_lau", "Bé vẫn khóc sau 5 phút, hãy vào xem bé"); pending &= ~EV_CRY; }
+    else if ((pending & (EV_TEMP | EV_HUM)) && isnan(t)) pending &= ~(EV_TEMP | EV_HUM);  // cảm biến lỗi, không có số để báo
     else if (pending & EV_TEMP)   {
       Blynk.logEvent("canh_bao_nhiet_do", String("Nhiệt độ phòng bé ") + String(t, 1) + "°C, độ ẩm " + String(h, 0) + "%");
       pending &= ~EV_TEMP;
+    }
+    else if (pending & EV_HUM)    {
+      Blynk.logEvent("canh_bao_nhiet_do", String("Độ ẩm phòng bé ") + String(h, 0) + "%, nhiệt độ " + String(t, 1) + "°C");
+      pending &= ~EV_HUM;
     }
     else if (pending & EV_SENSOR) { Blynk.logEvent("loi_cam_bien", "Không đọc được cảm biến nhiệt độ"); pending &= ~EV_SENSOR; }
     else if (pending & EV_MIC)    { Blynk.logEvent("loi_cam_bien", "Mic không hoạt động, không nghe được tiếng khóc"); pending &= ~EV_MIC; }
@@ -200,6 +260,73 @@ bool webAuth() {
 }
 void webOk(const char* msg) { web.send(200, "text/plain; charset=utf-8", msg); }
 
+const size_t FS_RESERVE = 24 * 1024;
+size_t clipSize(int slot) {
+  if (fsBusy || !LittleFS.exists(slotPath(slot))) return 0;
+  File f = LittleFS.open(slotPath(slot), "r");
+  return f ? f.size() : 0;
+}
+size_t fsRoom() {
+  size_t used = LittleFS.usedBytes() + FS_RESERVE, all = LittleFS.totalBytes();
+  return used < all ? all - used : 0;
+}
+// Yêu cầu audioTask đóng file rồi mới được ghi/xóa
+bool fsAcquire() {
+  fsBusy = true;
+  for (int k = 0; k < 100; k++) {
+    vTaskDelay(pdMS_TO_TICKS(20));
+    if (fsReleased) return true;
+  }
+  fsBusy = false;
+  return false;
+}
+
+// Nhận file vào /up.tmp, kiểm tra xong mới thay bài cũ
+const char* UP_TMP = "/up.tmp";
+File upFile;
+int upSlot = 0;
+size_t upBytes = 0, upRoom = 0;
+bool upOk = false;
+const char* upErr = "";
+void upFail(const char* e) {
+  if (upFile) upFile.close();
+  LittleFS.remove(UP_TMP);
+  upOk = false; upErr = e; upSlot = 0;
+  fsBusy = false;
+}
+void onUpload() {
+  HTTPUpload& u = web.upload();
+  if (u.status == UPLOAD_FILE_START) {
+    upOk = false; upErr = "Tải lên lỗi"; upBytes = 0;
+    upSlot = web.arg("slot").toInt();
+    if (web.arg("key") != LAN_KEY || upSlot < 4 || upSlot > 5) { upSlot = 0; upErr = "Sai khóa hoặc sai bài"; return; }
+    LittleFS.remove(UP_TMP);
+    upRoom = fsRoom();
+    if (!fsAcquire()) { upSlot = 0; upErr = "Đèn đang bận, thử lại"; return; }
+    upFile = LittleFS.open(UP_TMP, "w");
+    if (!upFile) upFail("Không ghi được bộ nhớ");
+  } else if (u.status == UPLOAD_FILE_WRITE) {
+    if (!upSlot) return;
+    upBytes += u.currentSize;
+    if (upBytes > upRoom) upFail("Hết chỗ, hãy xóa bài cũ");
+    else if (upFile.write(u.buf, u.currentSize) != u.currentSize) upFail("Không ghi được bộ nhớ");
+    netBeat = millis();
+  } else if (u.status == UPLOAD_FILE_END) {
+    if (!upSlot) return;
+    upFile.close();
+    uint8_t h[adpcm::HEADER] = {0};
+    size_t size = 0, got = 0;
+    { File f = LittleFS.open(UP_TMP, "r"); if (f) { size = f.size(); got = f.read(h, sizeof(h)); } }
+    if (got != sizeof(h) || !adpcm::samples(h, size)) { upFail("File không hợp lệ"); return; }
+    LittleFS.remove(slotPath(upSlot));
+    if (!LittleFS.rename(UP_TMP, slotPath(upSlot))) { upFail("Không lưu được"); return; }
+    upOk = true; upSlot = 0;
+    fsBusy = false;
+  } else if (u.status == UPLOAD_FILE_ABORTED) {
+    if (upSlot) upFail("Tải lên bị ngắt");
+  }
+}
+
 void setupWeb() {
   web.on("/soothe", []() {
     if (!webAuth()) return;
@@ -212,20 +339,49 @@ void setupWeb() {
   web.on("/stop",  []() { if (!webAuth()) return; { Lock l; ctl.stopSoothe(millis()); } webOk("OK"); });
   web.on("/light", []() { if (!webAuth()) return; { Lock l; ctl.toggleLight(millis()); } webOk("OK"); });
   web.on("/music", []() { if (!webAuth()) return; { Lock l; ctl.toggleMusic(millis()); } webOk("OK"); });
+  web.on("/status", []() {
+    if (!webAuth()) return;
+    char buf[420];
+    size_t s4 = clipSize(4), s5 = clipSize(5), room = fsRoom();
+    Lock l;
+    char temp[48];
+    if (isnan(gTemp)) snprintf(temp, sizeof(temp), "\"t\":null,\"h\":null");
+    else snprintf(temp, sizeof(temp), "\"t\":%.1f,\"h\":%.0f", gTemp, gHum);
+    snprintf(buf, sizeof(buf),
+             "{%s,\"mic\":%.0f,\"light\":%d,\"music\":%d,\"soothe\":%d,\"track\":%d,\"trackm\":%d,"
+             "\"vol\":%d,\"timer\":%lu,\"free\":%u,\"s4\":%u,\"s5\":%u}",
+             temp, (float)micSpl, ctl.lightOn(), ctl.musicOn(), ctl.soothing(), gTrack, gTrackM, gVolume,
+             (unsigned long)(ctl.manualOnMs / cfg::MIN_MS), (unsigned)room, (unsigned)s4, (unsigned)s5);
+    web.send(200, "application/json", buf);
+  });
+  web.on("/set", []() {
+    if (!webAuth()) return;
+    {
+      Lock l;
+      int t = web.arg("track").toInt(), m = web.arg("trackm").toInt(), v = web.arg("vol").toInt(), k = web.arg("timer").toInt();
+      if (t >= 1 && t <= 5) gTrack = t;
+      if (m >= 1 && m <= 5) gTrackM = m;
+      if (v >= 1 && v <= 100) gVolume = v;
+      if (k >= 5 && k <= 240) ctl.manualOnMs = k * cfg::MIN_MS;
+      gSave = true;
+    }
+    webOk("OK");
+  });
+  web.on("/del", []() {
+    if (!webAuth()) return;
+    int s = web.arg("slot").toInt();
+    if (s < 4 || s > 5) { web.send(400, "text/plain; charset=utf-8", "Sai bài"); return; }
+    bool ok = fsAcquire() && LittleFS.remove(slotPath(s));
+    fsBusy = false;
+    if (ok) webOk("OK"); else web.send(500, "text/plain; charset=utf-8", "Không xóa được");
+  });
+  web.on("/upload", HTTP_POST, []() {
+    if (!webAuth()) return;
+    if (upOk) webOk("OK"); else web.send(400, "text/plain; charset=utf-8", upErr);
+  }, onUpload);
   web.on("/", []() {
     if (!webAuth()) return;
-    bool a, b, c; float t, h;
-    { Lock l; a = ctl.soothing(); b = ctl.lightOn(); c = ctl.musicOn(); t = gTemp; h = gHum; }
-    String p = F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                 "<title>Bé bơ</title><style>body{font:18px sans-serif;max-width:420px;margin:24px auto;padding:0 16px}"
-                 "button{font-size:18px;padding:14px;width:100%;margin:6px 0}</style><h2>Bé bơ</h2><p>");
-    p += isnan(t) ? String("Chưa có nhiệt độ") : String(t, 1) + "°C, " + String(h, 0) + "%";
-    p += String("<br>Dỗ bé: ") + (a ? "bật" : "tắt") + " | Đèn: " + (b ? "bật" : "tắt") + " | Nhạc: " + (c ? "bật" : "tắt") +
-         "<br>Mic: " + String((float)micSpl, 0) + " dB</p>";
-    p += F("<button onclick=\"go('start')\">Dỗ bé</button><button onclick=\"go('stop')\">Dừng dỗ bé</button>"
-           "<button onclick=\"go('light')\">Đèn</button><button onclick=\"go('music')\">Nhạc</button>"
-           "<script>function go(x){fetch('/'+x+location.search).then(()=>setTimeout(()=>location.reload(),300))}</script>");
-    web.send(200, "text/html; charset=utf-8", p);
+    web.send_P(200, "text/html; charset=utf-8", WEB_PAGE);
   });
   web.begin();
 }
@@ -292,28 +448,74 @@ bool readTouch(uint32_t now) {
   return touchState;
 }
 
-void handleTouch(uint32_t now) {
-  static TouchGesture tg;
+DisplayLogic disp;
+
+// Dùng chung cho hột và nút phụ; gọi khi đã giữ Lock. Giữ nút phụ chỉ để xem số.
+void onGesture(Gesture g, uint32_t now) {
+  if (g == G_NONE) return;
+  disp.show(now);
+  if (g == G_SINGLE) ctl.toggleLight(now);
+  else if (g == G_DOUBLE) ctl.toggleMusic(now);
+}
+
+void handleInput(uint32_t now) {
+  static TouchGesture tg, bg;
   static bool holding = false;
   static int dir = 1;
   static uint32_t stepAt = 0;
   Gesture g = tg.update(readTouch(now), now);
+  Gesture b = bg.update(digitalRead(PIN_BTN) == HIGH, now);
   Lock l;
-  switch (g) {
-    case G_SINGLE: ctl.toggleLight(now); break;
-    case G_DOUBLE: ctl.toggleMusic(now); break;
-    case G_HOLD_START:
-      ctl.setLight(true, now);
-      dir = ctl.brightness >= 99 ? -1 : (ctl.brightness <= 2 ? 1 : -dir);
-      holding = true; stepAt = now;
-      break;
-    case G_HOLD_END: holding = false; gSave = true; break;
-    default: break;
-  }
+  onGesture(g, now);
+  onGesture(b, now);
+  if (g == G_HOLD_START) {
+    ctl.setLight(true, now);
+    dir = ctl.brightness >= 99 ? -1 : (ctl.brightness <= 2 ? 1 : -dir);
+    holding = true; stepAt = now;
+  } else if (g == G_HOLD_END) { holding = false; gSave = true; }
   if (holding && now - stepAt >= 40) {
     stepAt = now;
     ctl.setBrightness(ctl.brightness + dir);
   }
+}
+
+// ---- Màn hình số TM1637 ----
+void tmByte(uint8_t v) {
+  for (int k = 0; k < 8; k++, v >>= 1) {
+    digitalWrite(PIN_TM_CLK, LOW); delayMicroseconds(5);
+    digitalWrite(PIN_TM_DIO, v & 1); delayMicroseconds(5);
+    digitalWrite(PIN_TM_CLK, HIGH); delayMicroseconds(5);
+  }
+  digitalWrite(PIN_TM_CLK, LOW);
+  pinMode(PIN_TM_DIO, INPUT_PULLUP); delayMicroseconds(5);   // nhường đường cho chip trả ACK
+  digitalWrite(PIN_TM_CLK, HIGH); delayMicroseconds(5);
+  digitalWrite(PIN_TM_CLK, LOW); delayMicroseconds(5);
+  digitalWrite(PIN_TM_DIO, LOW);
+  pinMode(PIN_TM_DIO, OUTPUT);
+}
+void tmStart() {
+  digitalWrite(PIN_TM_DIO, HIGH); digitalWrite(PIN_TM_CLK, HIGH); delayMicroseconds(5);
+  digitalWrite(PIN_TM_DIO, LOW); delayMicroseconds(5);
+}
+void tmStop() {
+  digitalWrite(PIN_TM_CLK, LOW); digitalWrite(PIN_TM_DIO, LOW); delayMicroseconds(5);
+  digitalWrite(PIN_TM_CLK, HIGH); delayMicroseconds(5);
+  digitalWrite(PIN_TM_DIO, HIGH); delayMicroseconds(5);
+}
+void updateDisplay(uint32_t now) {
+  static uint8_t last[4] = {1, 1, 1, 1};
+  static int lastB = 99;
+  static uint32_t sentAt = 0;
+  uint8_t seg[4];
+  float t, h;
+  { Lock l; t = gTemp; h = gHum; disp.always = gAlways; }
+  int b = disp.render(now, t, h, seg);
+  // gửi khi đổi; gửi lại mỗi 5 giây phòng khi dây bị nhiễu
+  if (b == lastB && memcmp(seg, last, 4) == 0 && now - sentAt < 5000) return;
+  lastB = b; memcpy(last, seg, 4); sentAt = now;
+  tmStart(); tmByte(0x40); tmStop();
+  tmStart(); tmByte(0xC0); for (int k = 0; k < 4; k++) tmByte(seg[k]); tmStop();
+  tmStart(); tmByte(b < 0 ? 0x80 : (uint8_t)(0x88 | b)); tmStop();
 }
 
 void updateLight() {
@@ -342,45 +544,54 @@ void readSensor(uint32_t now) {
   float t = NAN, h = NAN;
   bool ok = began && sht31.readBoth(&t, &h) && !isnan(t) && !isnan(h);
   Lock l;
-  if (ok) { gTemp = t; gHum = h; ctl.onTemp(t, now); }
+  if (ok) { gTemp = t; gHum = h; ctl.onTemp(t, now); ctl.onHum(h, now); }
   else    { gTemp = gHum = NAN; began = false; ctl.onSensorFail(); }
 }
 
 void saveSettings(uint32_t now) {
   static uint32_t due = 0;
   static bool waiting = false;
-  float b; int v, t, s;
+  float b; int v, t, s, tm, mn; bool a;
   {
     Lock l;
     if (gSave) { gSave = false; waiting = true; due = now; }
-    b = ctl.brightness; v = gVolume; t = gTrack; s = gSens;
+    b = ctl.brightness; v = gVolume; t = gTrack; s = gSens; a = gAlways; tm = gTrackM; mn = ctl.manualOnMs / cfg::MIN_MS;
   }
   if (waiting && now - due >= 3000) {   // gộp nhiều lần đổi thành một lần ghi flash
     waiting = false;
-    prefs.putFloat("bright", b); prefs.putInt("vol", v); prefs.putInt("track", t); prefs.putInt("sens", s);
+    prefs.putFloat("bright", b); prefs.putInt("vol", v); prefs.putInt("track", t); prefs.putInt("sens", s); prefs.putBool("always", a); prefs.putInt("trackm", tm); prefs.putInt("timer", mn);
   }
 }
 
 void setup() {
   ledcAttach(PIN_LED, 5000, 12);
   ledcWrite(PIN_LED, 0);
+  pinMode(PIN_BTN, INPUT_PULLDOWN);
+  pinMode(PIN_TM_CLK, OUTPUT);
+  pinMode(PIN_TM_DIO, OUTPUT);
   pinMode(PIN_AMP_SD, OUTPUT);
   digitalWrite(PIN_AMP_SD, LOW);
   Serial.begin(115200);
 
   mtx = xSemaphoreCreateMutex();
   prefs.begin("bebo", false);
-  ctl.setBrightness(prefs.getFloat("bright", 10));
+  ctl.setBrightness(prefs.getFloat("bright", 30));
   gVolume = prefs.getInt("vol", 40);
   gTrack = prefs.getInt("track", 1);
   gSens = prefs.getInt("sens", 50);
+  gAlways = prefs.getBool("always", false);
+  gTrackM = prefs.getInt("trackm", 1);
+  ctl.manualOnMs = prefs.getInt("timer", 60) * cfg::MIN_MS;
+
+  if (!LittleFS.begin(true)) Serial.println("Loi bo nho nhac");   // lần đầu tự định dạng
+  LittleFS.remove("/up.tmp");
 
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setTimeOut(50);
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
   if (i2s.begin(I2S_MODE_STD, (uint32_t)SoundGen::RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO))
-    xTaskCreatePinnedToCore(audioTask, "audio", 4096, nullptr, 3, nullptr, 1);
+    xTaskCreatePinnedToCore(audioTask, "audio", 6144, nullptr, 3, nullptr, 1);
   else Serial.println("Loi I2S");
 
   micI2s.setPins(PIN_MIC_SCK, PIN_MIC_WS, -1, PIN_MIC_SD);
@@ -399,14 +610,15 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
-  handleTouch(now);
+  handleInput(now);
+  updateDisplay(now);
   static ListenGate gate;
   if (micHeard) { micHeard = false; gate.heard(now); }
   {
     Lock l;
     ctl.tick(now);
     bool mute = gate.update(ctl.musicOn(), ampIdle, now);
-    audioTrack = gTrack;
+    audioTrack = ctl.sootheMusic() ? gTrack : gTrackM;
     audioGain = (ctl.musicOn() && !mute) ? VOL_MAX * gVolume / 100.0f : 0;
   }
   listenNow = gate.listening();
