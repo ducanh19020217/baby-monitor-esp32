@@ -26,6 +26,17 @@ int main(int argc, char** argv) {
     CHECK(p.ok() && m.rew >= 3 && mx <= 1); printf("lap %d lan, dinh %.2f, %d loi\n", m.rew, mx, bad); return bad;
   }
   { uint8_t h[8] = {'B','B','A','1',0x80,0x3E,0,0}; CHECK(adpcm::samples(h, 8 + 8000) == 16000); CHECK(!adpcm::samples(h, 8 + 7999)); CHECK(!adpcm::samples(h, 8)); h[0] = 'X'; CHECK(!adpcm::samples(h, 8 + 8000)); }
+  { float t = 30, h = 50; applyTempOffset(0, t, h); CHECK(t == 30 && h == 50); applyTempOffset(-3, t, h); CHECK(fabsf(t - 27) < 0.001f); CHECK(h > 58 && h < 61); applyTempOffset(3, t, h); CHECK(fabsf(h - 50) < 0.01f);
+    t = 30; h = 95; applyTempOffset(-5, t, h); CHECK(h == 100); t = 25; h = 60; applyTempOffset(NAN, t, h); CHECK(t == 25 && h == 60); applyTempOffset(9, t, h); CHECK(t == 25); }
+  for (uint32_t t0 : {5000u, 4294967000u}) {   // nhỏ dần, kể cả khi millis() tràn số
+  { Controller c; c.setMusic(true, t0); CHECK(c.musicFade(t0) == 1); CHECK(c.musicFade(t0 + 50*M) == 1);
+    float p = 1; bool mono = true; for (uint32_t k = 50*M; k <= 60*M; k += 1000) { float f = c.musicFade(t0 + k); if (f > p) mono = false; p = f; }
+    CHECK(mono); CHECK(p == 0); CHECK(fabsf(c.musicFade(t0 + 55*M) - 0.25f) < 0.001f); }
+  { Controller c; c.manualOnMs = 15*M; c.setMusic(true, t0); CHECK(c.musicFade(t0 + 10*M) == 1); CHECK(c.musicFade(t0 + 11*M) < 1); }
+  { Controller c; c.onCry(t0); CHECK(c.musicFade(t0 + 8*M) == 1); CHECK(fabsf(c.musicFade(t0 + 9*M) - 0.25f) < 0.001f);
+    c.onCry(t0 + 9*M); CHECK(c.musicFade(t0 + 9*M) == 1); }
+  { Controller c; c.setMusic(true, t0 - 1000); c.onCry(t0); CHECK(c.musicFade(t0 + 10*M - 1) == 1); c.stopSoothe(t0); CHECK(c.musicFade(t0) == 0); }
+  }
   { Controller c; c.manualOnMs = 15 * M; c.setMusic(true, 1000); CHECK(!c.sootheMusic()); c.tick(1000 + 15 * M); CHECK(!c.musicOn()); c.onCry(2000000); CHECK(c.sootheMusic()); }
   { TouchGesture g; uint32_t t = 100000; run(g,t,0,200,G_NONE);
     int s = run(g,t,1,150,G_SINGLE); s += run(g,t,0,600,G_SINGLE); CHECK(s == 1); }

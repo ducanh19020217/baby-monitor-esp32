@@ -17,6 +17,8 @@ h2{margin:22px 0 6px}#v{font-size:30px;font-weight:700}#m{min-height:26px;font-w
 <label>Khi chạm 2 lần<select id="tm" onchange="set('trackm',this.value)"></select></label>
 <label>Âm lượng<input id="vol" type="range" min="1" max="100" onchange="set('vol',this.value)"></label>
 <label>Tự tắt sau<select id="tmr" onchange="set('timer',this.value)"><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option><option value="120">2 giờ</option></select></label>
+<h2>Nhiệt độ</h2>
+<label>Bù nhiệt độ (°C)<input id="off" type="number" min="-5" max="5" step="0.1" onchange="setOff(this)"></label>
 <h2>Nhạc của bạn</h2><div id="f"></div>
 <label>Lưu vào<select id="slot"><option value="4">Bài 4</option><option value="5">Bài 5</option></select></label>
 <input id="file" type="file" accept="audio/*" style="width:100%;box-sizing:border-box">
@@ -33,11 +35,13 @@ for(const id of['t','tm']){const e=$(id);if(document.activeElement===e)continue;
 for(const k in N)if(k<4||S['s'+k]>0)e.add(new Option(N[k]+(k>3?' ('+Math.round(S['s'+k]/8000)+'s)':''),k));e.value=id==='t'?S.track:S.trackm}
 if(document.activeElement!==$('vol'))$('vol').value=S.vol;
 if(document.activeElement!==$('tmr'))$('tmr').value=S.timer;
+if(document.activeElement!==$('off'))$('off').value=(S.off/10).toFixed(1);
 $('f').textContent='';for(const k of[4,5])if(S['s'+k]>0){const b=document.createElement('button');b.textContent='Xóa bài '+k+' ('+Math.round(S['s'+k]/8000)+' giây)';let ask=false;
 b.onclick=()=>{if(!ask){ask=true;b.textContent='Bấm lần nữa để xóa bài '+k;return}go('del',{slot:k})};$('f').append(b)}
 }catch(e){$('v').textContent='Không kết nối được'}}
 async function go(p,q){try{const r=await fetch(url(p,q));if(!r.ok)$('m').textContent=await r.text()}catch(e){}setTimeout(load,300)}
 const set=(k,v)=>go('set',{[k]:v});
+function setOff(e){const v=Math.round(parseFloat(e.value)*10);if(!(v>=-50&&v<=50)){$('m').textContent='Bù nhiệt độ từ -5 đến 5';return}$('m').textContent='Đã lưu, số mới hiện sau khoảng 10 giây';set('off',v)}
 const STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],IDX=[-1,-1,-1,-1,2,4,6,8];
 function level(x){let s=0;for(const v of x)s+=v*v;const g=Math.min(8,.16/(Math.sqrt(s/x.length)+1e-6)),n=x.length,f=Math.min(1600,n>>2),o=new Float32Array(n);
 for(let i=0;i<n;i++){const e=Math.min(1,i/f,(n-1-i)/f);o[i]=Math.tanh(x[i]*g*1.1)*.9*e}return o}

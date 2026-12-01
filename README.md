@@ -2,7 +2,7 @@
 
 Đèn ngủ hình bé bơ: theo dõi nhiệt độ/độ ẩm phòng bé và hỗ trợ dỗ bé bằng đèn vàng ấm và âm thanh, kích hoạt khi **mic trong đèn** nghe tiếng khóc (xử lý ngay trên chip). Camera Tapo + MacroDroid là tùy chọn. Điều khiển bằng chạm, trang web trong nhà và **Blynk IoT**.
 
-Phần cứng: ESP32-S3 mini, MAX98357A + loa 28mm, mic INMP441, SHT30, LED COB 5V + MOSFET, màn hình số TM1637, nút phụ, nguồn USB-C 5V.
+Phần cứng: ESP32-S3-DevKitC N8R2, MAX98357A + loa 28mm, mic INMP441, SHT30, LED COB 5V + MOSFET, màn hình số TM1637, nút phụ, nguồn USB-C 5V.
 
 ## Cấu trúc thư mục
 
@@ -17,7 +17,7 @@ baby-monitor-esp32/
 │   │   ├── display.h               # Nội dung màn hình số
 │   │   ├── clip.h                  # Nhạc tải lên (nén ADPCM)
 │   │   ├── web_page.h              # Trang điều khiển và tải nhạc
-│   │   ├── partitions.csv          # Chia bộ nhớ 4MB
+│   │   ├── partitions.csv          # Chia bộ nhớ 8MB
 │   │   └── secrets.example.h       # Mẫu WiFi, Blynk, khóa LAN, OTA
 │   └── test/test_control.cpp       # Test chạy trên máy tính
 ├── docs/

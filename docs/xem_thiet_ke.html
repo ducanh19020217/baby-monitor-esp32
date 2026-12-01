@@ -48,8 +48,8 @@ td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 <label for="rH">Độ ẩm<input id="rH" type="range" min="20" max="95" value="65"><output id="oH">65%</output></label>
 <label for="rX">Tháo rời<input id="rX" type="range" min="0" max="100" value="0"><output id="oX">0%</output></label>
 <div class="r"><button id="bDisp" aria-pressed="false">Luôn hiện số</button></div>
-<table><tr><td>Ngang × cao</td><td>91 × 139 mm</td></tr><tr><td>Sâu (đế phẳng phía trước)</td><td>84 mm</td></tr><tr><td>Riêng thân bé bơ</td><td>73 × 92 mm</td></tr><tr><td>Cửa sổ số</td><td>32 × 16 mm</td></tr></table>
-<p>Kéo để xoay, bấm vào hột hoặc nút. Số hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt. Màu và độ sáng chỉ để hình dung; kích thước module bên trong là giả định.</p>
+<table><tr><td>Ngang × cao</td><td>104 × 139 mm</td></tr><tr><td>Sâu (đế phẳng phía trước)</td><td>98 mm</td></tr><tr><td>Riêng thân bé bơ</td><td>73 × 92 mm</td></tr><tr><td>Cửa sổ số</td><td>32 × 16 mm</td></tr></table>
+<p>Kéo để xoay, bấm vào hột hoặc nút. Số hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt. Cảm biến nhiệt độ nằm trong hột bơ con kẹp trên dây nguồn phía sau. Màu và độ sáng chỉ để hình dung; kích thước module bên trong là giả định.</p>
 </div>
 </div>
 </main>
@@ -67,7 +67,7 @@ const V=(x,y,z)=>new T.Vector3(x,z,-y); // scad -> three
 const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:new T.Color(c).convertSRGBToLinear(),roughness:.6},o||{}));
 const add=(p,g,m)=>{const k=new T.Mesh(g,m);k.castShadow=k.receiveShadow=true;p.add(k);return k};
 // kích thước chép từ avocado_lamp.scad
-const bR=36.5,bZ=24,tR=18,tZ=74,fy=-14.5,baseH=44,deckT=3,R1=45,R2=44,fF=-39;
+const bR=36.5,bZ=24,tR=18,tZ=74,fy=-14.5,baseH=44,deckT=3,R1=52,R2=51,fF=-46;
 const G={base:new T.Group(),deck:new T.Group(),body:new T.Group(),inn:new T.Group()};
 Object.values(G).forEach(g=>root.add(g));
 // thân
@@ -111,7 +111,7 @@ const ext=(p,s,h,z,m)=>{const k=add(p,new T.ExtrudeGeometry(s,{depth:h,bevelEnab
 const ring=flat(R1,fF),ih=flat(R1-2,fF+2);ring.holes.push(ih);
 const wall=ext(G.base,ring,baseH,0,mBase);ext(G.base,flat(R1-.1,fF+.1),2,0,mBase);
 ext(G.deck,flat(R2+.6,fF),deckT,0,mDeck);
-for(let d=-24;d<=204;d+=12){if(Math.abs(d-45)<=9||Math.abs(d-135)<=9)continue;const k=add(G.deck,new T.SphereGeometry(4.5-(Math.abs(d)%24===0?0:.9),28,20,0,2*Math.PI,0,Math.PI*.62),mDeck),t=d*Math.PI/180;k.position.copy(V(41*Math.cos(t),41*Math.sin(t),2))}
+for(let d=-24;d<=204;d+=12){if([0,60,90,120,188].some(g=>Math.abs(d-g)<=8.5))continue;const k=add(G.deck,new T.SphereGeometry(4.5-(Math.abs(d)%24===0?0:.9),28,20,0,2*Math.PI,0,Math.PI*.62),mDeck),t=d*Math.PI/180;k.position.copy(V(47*Math.cos(t),47*Math.sin(t),2))}
 const post=add(G.deck,new T.CylinderGeometry(7,7,56,32),mat('#efe6c8'));post.position.y=deckT+28;
 const mLed=mat('#ffd98a');for(let i=0;i<6;i++){const k=add(G.deck,new T.TorusGeometry(7.6,1.6,8,40),mLed);k.rotation.x=Math.PI/2+.1;k.position.y=deckT+8+i*8.8}
 // số LED
@@ -125,19 +125,19 @@ for(const k in L){const on=pw&&SEG[c].includes(k);if(!on)continue;cx.fillStyle=p
 if(dot===i&&pw){cx.beginPath();cx.arc(x+w+22,y+h-4,10,0,7);cx.fillStyle=pw>1?'#ff3b28':'#8f1d12';cx.fill()}});cx.shadowBlur=0;tx.needsUpdate=true}
 // lỗ mic, khe thoáng, nút, USB, dây SHT30
 const mk=mat('#17120d');const at=(deg,R,z)=>{const t=deg*Math.PI/180;return V(R*Math.cos(t),R*Math.sin(t),z)};
-const mic=add(G.base,new T.CylinderGeometry(1.1,1.1,1,18),mk);mic.position.copy(at(200,R1,30));mic.rotation.set(0,-(200*Math.PI/180)*-1,Math.PI/2);
-for(const s of[0,180])for(let d=-12;d<=12;d+=6){const k=add(G.base,new T.BoxGeometry(1,12,2),mk);k.position.copy(at(s+d,R1-.1,14));k.rotation.y=(s+d)*Math.PI/180}
-const bt=add(G.base,new T.CylinderGeometry(3.4,3.4,5,28),mat('#c9472f'));bt.position.copy(at(58,R1+1,28));bt.rotation.order='YXZ';bt.rotation.set(0,58*Math.PI/180,Math.PI/2);
-const usb=add(G.base,new T.BoxGeometry(13,8,1),mk);usb.position.copy(V(0,R1-.3,25.2));
+const mic=add(G.base,new T.CylinderGeometry(1.1,1.1,1,18),mk);mic.position.copy(at(206,R1,30));mic.rotation.set(0,-(206*Math.PI/180)*-1,Math.PI/2);
+for(const s of[0])for(const d of[-24,-18,-12,12,18,24,156,162,168,174]){const k=add(G.base,new T.BoxGeometry(1,12,2),mk);k.position.copy(at(s+d,R1-.1,14));k.rotation.y=(s+d)*Math.PI/180}
+const bt=add(G.base,new T.CylinderGeometry(5,5,5,28),mat('#c9472f'));bt.position.copy(at(68,R1+1,17));bt.rotation.order='YXZ';bt.rotation.set(0,68*Math.PI/180,Math.PI/2);
+const usb=add(G.base,new T.BoxGeometry(12,26,8),mk);usb.position.copy(V(32.7,35.7,18));add(G.base,new T.BoxGeometry(13,5,8),mk).position.copy(V(32.7,36,35.5));
 const tube=(pts,r,m)=>add(G.base,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),60,r,10),m);
-tube([[0,44,25],[0,60,24],[-8,78,8],[-40,95,2],[-90,100,2]],2,mat('#e9e9e4'));
-tube([at2(122,44,8),at2(122,58,5),[-60,62,2],[-88,50,2],[-95,30,5]],1.3,mat('#d8d8d0'));
+tube([[32.7,34,11],[32.7,58,11],[32,80,4],[30,120,2],[30,160,2],[31,186,2]],2,mat('#e9e9e4'));
+tube([[32.7,34,35],[32.7,52,34],[33,62,18],[34,84,6],[37,122,9]],1.6,mat('#e9e9e4'));
 function at2(d,R,z){const t=d*Math.PI/180;return[R*Math.cos(t),R*Math.sin(t),z]}
-const sht=add(G.base,new T.BoxGeometry(16,12,22),mat('#f2eed8'));sht.position.copy(V(-95,24,6));
+const mSeed=mat('#9a6233',{roughness:.45});const pc=add(G.base,new T.CylinderGeometry(8.5,13,18,40),mSeed);pc.rotation.x=Math.PI/2;pc.position.copy(V(40,131,9.5));const pm=add(G.base,new T.CylinderGeometry(13,13,12,40),mSeed);pm.rotation.x=Math.PI/2;pm.position.copy(V(40,146,9.5));const pl=add(G.base,new T.SphereGeometry(13,36,24),mSeed);pl.scale.set(1,1,8/13);pl.position.copy(V(40,152,9.5));for(const x of[-6,-2,2,6]){const k=add(G.base,new T.BoxGeometry(2,14,1.2),mk);k.position.copy(V(40+x,159.2,9.5))}
 // linh kiện bên trong
 const label=t=>{const c=document.createElement('canvas');c.width=320;c.height=72;const k=c.getContext('2d');k.fillStyle='rgba(255,253,240,.95)';k.fillRect(0,0,320,72);k.fillStyle='#22331a';k.font='600 40px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(t,160,38);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(24,5.4,1);return s};
 const labs=[];
-[['Loa',[-14,14,-34,-6,2,13],'#444'],['Số LED',[-21,21,-30,-28.4,17,41],'#2255aa'],['ESP32-S3',[-9,9,17.5,41,22,26],'#222f66'],['MAX98357A',[-37,-18,-5,13,2,16],'#1c5f99'],['MOSFET',[18,35,-15,19,2,16],'#9a2f2f'],['Wago ×4',[-15,15,-3.5,15,2,34],'#e8e4dc'],['Mic',[-40,-30,-19,-9,26,34],'#2c7a4b']].forEach(([n,d,c])=>{const m=add(G.inn,new T.BoxGeometry(d[1]-d[0],d[5]-d[4],d[3]-d[2]),mat(c));m.position.copy(V((d[0]+d[1])/2,(d[2]+d[3])/2,(d[4]+d[5])/2));const s=label(n);s.position.copy(m.position);s.position.x*=1.9;s.position.z*=1.9;s.position.y=n==="Loa"?-4:n==="Wago ×4"?40:m.position.y;G.inn.add(s);labs.push(s)});
+[['Loa 28',[-27,1,-33,-5,2,12],'#444'],['Số LED',[-21,21,-37,-35.4,17,41],'#2255aa'],['ESP32-S3',[29.5,31.1,-30.5,33,4,32],'#222f66'],['MAX98357A',[-43.5,-24.5,2,20,2,16],'#1c5f99'],['MOSFET',[-23,11,3.2,21.2,2,16],'#9a2f2f'],['Wago ×4',[-26,4,22,40.7,2,36],'#e8e4dc'],['Mic',[-46,-35,-25,-15,24,36],'#2c7a4b']].forEach(([n,d,c])=>{const m=add(G.inn,new T.BoxGeometry(d[1]-d[0],d[5]-d[4],d[3]-d[2]),mat(c));m.position.copy(V((d[0]+d[1])/2,(d[2]+d[3])/2,(d[4]+d[5])/2));const s=label(n);s.position.copy(m.position);s.position.x*=1.6;s.position.z*=1.6;s.position.y=n==="Loa 28"?-4:n==="Wago ×4"?40:m.position.y;G.inn.add(s);labs.push(s)});
 // phòng
 const mTab=mat('#a98658',{roughness:.85}),tab=add(sc,new T.CylinderGeometry(190,190,6,80),mTab);tab.position.y=-8.2;
 [[28,28],[-28,28],[28,-24],[-28,-24]].forEach(([x,y])=>{const m=add(G.base,new T.CylinderGeometry(4,4,5,20),mk);m.position.copy(V(x,y,-2.5))});
@@ -183,7 +183,7 @@ glow.intensity=night?lv*.45:lv*.2;glow2.intensity=night?lv*.22:0;
 hemi.intensity=night?.1:.85;sun.intensity=night?.12:1.1;hemi.color.set(night?0x8fa4ff:0xffffff);sun.color.set(night?0x8fa4ff:0xfff2dc);
 sc.background=C(night?'#10162b':'#dfe3c4');
 reading();
-const cy=66+X*82,dist=(380+X*330)*Math.max(1,.95/cam.aspect);cam.position.set(0,cy+Math.sin(pitch)*dist,Math.cos(pitch)*dist);cam.lookAt(0,cy,0);
+const bk=Math.max(0,-Math.cos(yaw)),cy=66+X*82-bk*16,dist=(380+X*330+bk*150)*Math.max(1,.95/cam.aspect);cam.position.set(0,cy+Math.sin(pitch)*dist,Math.cos(pitch)*dist);cam.lookAt(0,cy,0);
 rn.render(sc,cam);requestAnimationFrame(frame)}
 until=performance.now()+10000;
 if(location.hash==='#sau')yaw=-2.6;if(location.hash==='#roi')$('rX').value=100;if(location.hash==='#ngay'){night=false;press('bNight',false);on=false}

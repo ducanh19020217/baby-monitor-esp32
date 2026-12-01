@@ -22,7 +22,7 @@ const P = Object.fromEntries(names.map((n, i) => [n, vals[i]]));
 const {wall, gap, eps, big_r, big_z, top_r, top_z, face_y, pit_r, pit_h, pit_z, pit_lip, pit_t, pit_lip_t, face_t, face_in, feat_t,
   eye_x, eye_z, eye_r, eye_w, nose_z, nose_d, mouth_z, mouth_r, mouth_w, arm_r, hand_r, shoulder, elbow, hand, peg_d, foot_pos, foot_size,
   foot_screw, use_hair, lash_w, cheek_x, cheek_z, cheek_r, leaf, grass_r, grass_at, base_r1, base_r2, base_h, base_wall, floor_t, front_y,
-  deck_t, lip_h, lip_t, lip_screw_z, boss_r, boss_angles, post_r, post_t, post_h, spk_d, spk_pos, esp_l, esp_back, esp_lift, usb_w, usb_h,
+  deck_t, lip_h, lip_t, lip_screw_z, boss_r, boss_angles, post_r, post_t, post_h, spk_d, spk_pos, ring_d, ring_h, pod_r, pod_h, pod_t, pod_tail, pod_lid_h, pod_in, cable_d, sht_z, sht_w, sht_h, esp_l, esp_w, esp_t, esp_x, esp_comp, vent_angles, grass_skip, esp_back, esp_lift, usb_w, usb_h,
   usb_z, disp_z, win_w, win_hh, win_t, mod_l, mod_w, mod_x, mod_y, mic_a, mic_z, btn_a, btn_z, btn_d} = P;
 
 // ---- công cụ ----
@@ -101,7 +101,7 @@ const frontCut = (d = 0) => T(box([200, 100, 300]), -100, front_y + d - 100, -1)
 function deck() {
   const parts = [cyl(deck_t, base_r2).subtract(frontCut())];
   for (let a = -24; a <= 204; a += 12) {
-    if (Math.abs(a - 45) <= 9 || Math.abs(a - 135) <= 9) continue;
+    if (grass_skip.some(g => Math.abs(a - g) <= 8.5)) continue;
     const r = grass_r - (Math.abs(a) % 24 === 0 ? 0 : 0.9);
     parts.push(Rz(T(sph(r, 40).intersect(T(box([20, 20, 20]), -10, -10, -2)), grass_at, 0, 2), a));
   }
@@ -120,26 +120,53 @@ function base() {
   const cut = [T(box([win_w, base_wall + 2, win_hh]), -win_w / 2, front_y - 1, disp_z - win_hh / 2)];
   for (const r of [0, 5, 10]) for (let i = 0; i <= Math.max(0, r - 1); i++)
     cut.push(T(Rz(T(cyl(10, 1.25, 1.25, 16), r, 0, 0), i * 360 / Math.max(1, r)), spk_pos[0], spk_pos[1], -1));
-  cut.push(T(box([usb_w, 12, usb_h]), -usb_w / 2, base_r2 - 6, usb_z - usb_h / 2));
-  cut.push(Rz(T(box([12, 12, 5]), 38, -6, 6), 122));
-  cut.push(Rz(T(xcyl(14, btn_d, 32), 36, 0, btn_z), btn_a), Rz(T(xcyl(14, 2.2, 20), 36, 0, mic_z), mic_a));
-  for (const s of [0, 180]) for (let a = -12; a <= 12; a += 6) cut.push(Rz(T(box([12, 2, 12]), 38, -1, 8), s + a));
+  cut.push(T(box([usb_w, 22, usb_h]), esp_x + esp_t + 1.6 - usb_w / 2, esp_back, usb_z - usb_h / 2));
+  cut.push(T(box([sht_w, 22, sht_h]), esp_x + esp_t + 1.6 - sht_w / 2, esp_back, sht_z));
+  cut.push(Rz(T(xcyl(14, btn_d, 32), 43, 0, btn_z), btn_a), Rz(T(xcyl(14, 2.2, 20), 43, 0, mic_z), mic_a));
+  for (const a of vent_angles) cut.push(Rz(T(box([12, 2, 12]), 45, -1, 8), a));
   m = m.subtract(U(cut));
   for (const a of boss_angles) {
     const b = U([cyl(base_h, 3.2), T(box([6, 6.4, base_h]), 0, -3.2, 0)]).subtract(T(cyl(13, 1.05, 1.05, 24), 0, 0, base_h - 12));
     m = m.add(Rz(T(b, boss_r, 0, 0), a).intersect(outer));
   }
   m = m.add(T(cyl(4, spk_d / 2 + gap + 1.5).subtract(T(cyl(10, spk_d / 2 + gap), 0, 0, -1)), spk_pos[0], spk_pos[1], floor_t - eps));
-  for (const s of [-1, 1]) m = m.add(T(box([2, esp_l - 4, esp_lift]), s * 3.5 - 1, esp_back - esp_l + 1, floor_t - eps));
-  m = m.add(T(box([9, 1.6, esp_lift + 2]), -4.5, esp_back - esp_l - gap - 1.6, floor_t - eps));
+  m = m.add(T(espHolder(), 0, 0, floor_t - eps));
   const tray = T(box([mod_l + 2 * gap + 2, mod_w + 2 * gap + 2, 2]), -mod_l / 2 - gap - 1, -mod_w / 2 - gap - 1, 0)
     .subtract(T(box([mod_l + 2 * gap, mod_w + 2 * gap, 10]), -mod_l / 2 - gap, -mod_w / 2 - gap, -1));
   return m.add(T(tray, -mod_x, mod_y, floor_t - eps));
 }
+function espHolder() {
+  const y0 = esp_back - esp_l, p = [
+    T(box([esp_t + 0.8, esp_l, esp_lift]), esp_x - 0.4, y0, 0),
+    T(box([esp_t + 3.8, 1.8, esp_lift + esp_w - 6]), esp_x - 1.9, y0 - gap - 1.8, 0),
+    T(box([1.6, 1.5, esp_w - 12]), esp_x - 1.9, y0 - gap - eps, esp_lift + 6),
+    T(box([esp_t + 0.8, 1.8, esp_lift + 1.2]), esp_x - 0.4, esp_back + gap, 0)];
+  for (const y of [y0 + 6, esp_back - 22]) p.push(T(box([1.8, 5, 20]), esp_x + esp_t + esp_comp, y, 0),
+    T(box([esp_t + esp_comp + 1, 5, esp_lift - 0.4]), esp_x, y, 0));
+  return U(p);
+}
+function pod() {
+  const cy = pod_r + cable_d / 2 + 1.2;
+  const clip = U([T(cyl(12, cable_d / 2 + 1.6, undefined, 40), 0, cy, 0), T(box([6, 4, 12]), -3, pod_r - 2, 0)])
+    .subtract(U([T(cyl(14, cable_d / 2, undefined, 40), 0, cy, -1), T(box([cable_d * 0.72, 10, 14]), -cable_d * 0.36, cy, -1)]));
+  const out = U([H([cyl(12, pod_r), T(cyl(1, pod_tail), 0, 0, pod_h - 1)]), clip]);
+  let inn = T(H([cyl(12, pod_r - pod_t), T(cyl(1, pod_tail - pod_t), 0, 0, pod_h - pod_t - 1)]), 0, 0, -eps);
+  for (const a of [45, 135, 225, 315]) inn = inn.subtract(Rz(H([T(box([0.5, 2, 9]), pod_r - pod_t, -1, 4.4), T(box([0.5, 2, 5]), pod_in, -1, 8.4)]), a));
+  const cut = [inn, T(box([11.5, 4, 8]), -5.75, -2, pod_h - 4)];
+  for (let a = 0; a < 360; a += 45) if (a !== 90) cut.push(Rz(T(box([8, 2, 8]), pod_r - 4, -1, 6), a));
+  return out.subtract(U(cut));
+}
+function podLid() {
+  const half = (r, h, z) => sph(r).scale([1, 1, h / r]).intersect(T(box([40, 40, 40]), -20, -20, z));
+  const cut = [half(pod_r - 2.6, pod_lid_h - 1.4, -eps), T(cyl(4 + 2 * eps, pod_r - 2.6), 0, 0, -4)];
+  for (let x = -6; x <= 6; x += 4) cut.push(T(box([2, 14, 20]), x - 1, -7, 0.8));
+  return U([half(pod_r, pod_lid_h, 0), T(cyl(3.5 + eps, pod_r - pod_t - 0.2), 0, 0, -3.5)]).subtract(U(cut));
+}
+const ring = () => cyl(ring_h, (spk_d + gap) / 2).subtract(T(cyl(ring_h + 2, ring_d / 2 + gap), 0, 0, -1));
 const win = () => box([win_w + 6, win_hh + 6, win_t]);
 
 // ---- dựng, kiểm tra, xuất ----
-const A = {body: body(), face: face(), pit: pit(), arm_l: armL(), foot_l: footL(), deck: deck(), base: base(), win: win()};
+const A = {body: body(), face: face(), pit: pit(), arm_l: armL(), foot_l: footL(), deck: deck(), base: base(), win: win(), ring: ring(), pod: pod(), pod_lid: podLid()};
 A.arm_r = mir(A.arm_l); A.foot_r = mir(A.foot_l);
 if (use_hair) A.hair = hair();
 let bad = 0, total = 0;
@@ -167,19 +194,34 @@ console.log('Tổng in đặc khoảng', (total * 1.27).toFixed(0), 'g PETG');
 const zB = base_h + deck_t;
 const Q = {base: A.base, deck: T(A.deck, 0, 0, base_h), body: T(A.body, 0, 0, zB), face: T(A.face.rotate([90, 0, 0]), 0, face_y, zB),
   pit: T(A.pit.rotate([90, 0, 0]), 0, face_y + wall + pit_lip_t, pit_z + zB),
+  ring: T(A.ring, spk_pos[0], spk_pos[1], floor_t + 0.05),
   win: T(A.win.rotate([90, 0, 0]), -(win_w + 6) / 2, front_y + base_wall + win_t, disp_z - win_hh / 2 - 3)};
 for (const n of ['arm_l', 'arm_r', 'foot_l', 'foot_r']) Q[n] = T(A[n], 0, 0, zB);
 if (A.hair) Q.hair = T(A.hair, 0, 0, zB);
 // linh kiện (kích thước giả định)
 const bx = (a, b, c, d, e, f) => T(box([b - a, d - c, f - e]), a, c, e);
-Object.assign(Q, {'~loa': T(cyl(12, spk_d / 2), spk_pos[0], spk_pos[1], floor_t + 0.05), '~esp': bx(-9, 9, 17.5, 41, 22.05, 26), '~man_hinh': bx(-21, 21, -30, -28.4, 17, 41),
-  '~chu_so': bx(-15.5, 15.5, -36, -30, 22, 36), '~max': bx(-mod_x - 9.5, -mod_x + 9.5, mod_y - 9, mod_y + 9, 2.05, 30), '~mosfet': bx(17.5, 35.5, -15, 19, 2.05, 30),
-  '~wago': bx(-15, 15, -3.5, 15.2, 2.05, 36), '~led': T(cyl(post_h, post_r + 3).subtract(T(cyl(99, post_r + 0.05), 0, 0, -1)), 0, 0, zB)});
+const ez = floor_t + esp_lift + 0.05, ey = esp_back - esp_l;
+Object.assign(Q, {'~loa28': T(cyl(12, ring_d / 2), spk_pos[0], spk_pos[1], floor_t + 0.05),
+  '~esp': U([bx(esp_x, esp_x + esp_t, ey, esp_back, ez, ez + esp_w), bx(esp_x + esp_t, esp_x + esp_t + 3.4, ey + 0.5, esp_back, ez + 4, ez + 24)]),
+  '~chan_esp': U([0, 1].map(i => bx(esp_x - 16.5, esp_x, ey + 2, esp_back - 1, ez + (i ? esp_w - 2.6 : 0), ez + (i ? esp_w : 2.6)))),
+  '~usb': bx(esp_x + esp_t - 2, esp_x + esp_t + 5.2, esp_back + 1.5, esp_back + 30, ez + 2, ez + 26),
+  '~man_hinh': bx(-21, 21, front_y + 9, front_y + 10.6, 17, 41), '~chu_so': bx(-15.5, 15.5, front_y + 3, front_y + 9, 22, 36),
+  '~day_man_hinh': bx(-21, -10, front_y + 10.6, front_y + 28, 19, 40),
+  '~max': bx(-mod_x - 9.5, -mod_x + 9.5, mod_y - 9, mod_y + 9, 2.05, 30), '~mosfet': bx(-23.2, 10.8, 3.2, 21.2, 2.05, 30),
+  '~wago': bx(-26, 4, 22, 40.7, 2.05, 36), '~nut': Rz(T(xcyl(27, 9.8, 32), 24, 0, btn_z), btn_a),
+  '~mic': Rz(T(xcyl(22, 14, 32), 25.5, 0, mic_z), mic_a),
+  '~led': T(cyl(post_h, post_r + 3).subtract(T(cyl(99, post_r + 0.05), 0, 0, -1)), 0, 0, zB)});
 const k = Object.keys(Q);
 for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) {
   const v = Q[k[i]].intersect(Q[k[j]]).volume();
-  if (v > 0.5) { bad++; console.log('VA CHAM', k[i], k[j], v.toFixed(2), 'mm3'); }
+  if (v > 0.5 && !(k[i] === '~loa28' && k[j] === 'ring')) { bad++; console.log('VA CHAM', k[i], k[j], v.toFixed(2), 'mm3'); }
 }
+// loa 40mm thay cho vòng đệm + loa 28mm
+const big = T(U([cyl(6, 20), cyl(16, 15)]), spk_pos[0], spk_pos[1], floor_t + 0.05);
+for (const n of k) if (n !== 'ring' && n !== '~loa28') { const v = Q[n].intersect(big).volume(); if (v > 0.5) { bad++; console.log('LOA 40 VA CHAM', n, v.toFixed(2)); } }
+// vỏ cảm biến: lắp thử với mạch SHT30 và đầu Dupont
+const sp = {pod: A.pod, pod_lid: A.pod_lid.mirror([0, 0, 1]), sht: bx(-8, 8, -6.5, 6.5, 5.4, 7), chan: bx(-5.2, 5.2, -1.3, 1.3, 7.05, pod_h + 6), cap: T(cyl(60, cable_d / 2 - 0.05), 0, pod_r + cable_d / 2 + 1.2, -20)};
+for (const a of Object.keys(sp)) for (const b of Object.keys(sp)) if (a < b) { const v = sp[a].intersect(sp[b]).volume(); if (v > 0.5) { bad++; console.log('VA CHAM', a, b, v.toFixed(2)); } }
 const all = U(k.filter(n => n[0] !== '~').map(n => Q[n])).boundingBox();
 console.log('Lắp xong', [0, 1, 2].map(i => (all.max[i] - all.min[i]).toFixed(1)).join(' x '), 'mm;', bad ? bad + ' LỖI' : 'không lỗi');
 process.exit(bad ? 1 : 0);

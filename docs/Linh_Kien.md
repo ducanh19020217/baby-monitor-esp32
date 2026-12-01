@@ -1,45 +1,80 @@
-# Danh sách linh kiện bản cuối: đèn bé bơ (cắm dây, không hàn)
+# Danh sách linh kiện bản cuối: đèn bé bơ (ESP32-S3-DevKitC, tự hàn)
 
-Giá là **ước tính**, so lại ở shop. Khi đặt, nhắn: *"cho mình loại đã hàn chân sẵn"*.
+## 1. Danh sách mua chốt (tự hàn, giá web xem ngày 01/12/2026)
 
-## 1. Mạch điện
+### A. Linh Kiện Cầu Giấy
+Số 20, ngách 1, ngõ 46 Trần Quốc Hoàn. T2–T7, 8–12h và 14–18h. Zalo 094.548.5187. Gọi hỏi còn hàng trước.
 
-| # | Linh kiện | Loại cần mua | SL | Giá |
-|:-:|---|---|:-:|--:|
-| 1 | **ESP32-S3-Zero** | 4MB flash, đã hàn chân. Không lấy C3 | 1 | 130.000 |
-| 2 | **MAX98357A** | I2S, đã hàn chân, có cọc vít loa, khoảng 19 × 18mm | 1 | 50.000 |
-| 3 | **Mic INMP441** | I2S, đã hàn chân | 1 | 45.000 |
-| 4 | **SHT30** | I2C 3,3V, đã hàn chân | 1 | 50.000 |
-| 5 | **Loa tròn 28mm** | 4Ω 2–3W, có sẵn dây, dày không quá 12mm | 1 | 25.000 |
-| 6 | **LED COB 5V** | Vàng ấm 2700K, bản 8mm, có sẵn dây, cần 0,3m (mua 0,5m). Không lấy 12V | 1 | 30.000 |
-| 7 | **Module MOSFET** | Kích 3,3V, tải 5V, cọc vít, có trở kéo xuống, không quá 34 × 18mm | 1 | 15.000 |
-| 8 | **Màn hình số TM1637** | 0,36 inch, đỏ, **có dấu chấm thập phân** (không lấy loại dấu `:`), đã hàn chân | 1 | 30.000 |
-| 9 | **Nút nhấn nhả** | Lỗ 7mm, có sẵn dây | 1 | 10.000 |
-| 10 | **Cút Wago 5 lỗ** | 221-415 hoặc loại cần gạt tương đương | 4 | 40.000 |
-| 11 | **Dây Dupont 20cm** | 20 sợi cái–cái, 20 sợi đực–cái, 10 sợi đực–đực | 1 bộ | 20.000 |
-| 12 | **Tụ 470µF/10V, cầu chì tự phục hồi 1A** | Mua dư 1 | 1 bộ | 10.000 |
-| 13 | **Băng keo đồng** | Vòng chạm trong hột | 1 | 5.000 |
-| 14 | **Keo nến, băng keo 2 mặt, vít, chân cao su** | M2.5 tự ren: 4 con 10mm, 4 con 8mm; chân cao su 5mm × 4 | 1 bộ | 35.000 |
-| | **Tổng** | | | **~495.000** |
+| ☐ | Món | SL | Tiền | Để làm gì, lưu ý |
+|:-:|---|:-:|--:|---|
+| ☐ | [ESP32-S3 N8R2, 2 cổng Type-C](https://lkcg.vn/kit-phat-trien-wifi-bluetooth-esp32-s3-n8r2-dual-type-c) | 1 | 135.000 | Bộ não: WiFi, điều khiển mọi thứ. Xem chữ **N8R2** trên chip. Kèm 2 thanh chân, tự hàn |
+| ☐ | [MAX98357](https://lkcg.vn/module-max98357-i2s-giai-ma-am-thanh-ki-thuat-so-sang-analog) | 1 | 35.000 | Khuếch đại ra loa. Phải kèm chân cắm và cọc vít xanh |
+| ☐ | [Mic INMP441](https://lkcg.vn/cam-bien-am-thanh-inmp441-i2s-omnidirectional-microphone) | 1 | 50.000 | Nghe bé khóc. Chỉ dùng 3,3V. Hỏi kèm chân cắm |
+| ☐ | [SHT30 (mạch GY-SHT30-D)](https://lkcg.vn/cam-bien-nhiet-do-do-am-gy-sht30-d-giao-tiep-i2c) | 1 | 40.000 | Nhiệt độ, độ ẩm. Mạch tím 11 × 13mm, không lấy chip rời |
+| ☐ | [MOSFET kép 15A PWM (HW-517)](https://lkcg.vn/module-dieu-khien-pwm-mosfet-15a) | 1 | 13.000 | Chỉnh sáng LED. Tải 5–36V, kích 3,3V, có cọc vít |
+| ☐ | [Dây cái–cái 20cm, chọn "4 dây bus 10P"](https://lkcg.vn/day-bus-20cm-loai-tot-cai-cai-10-soi) | 1 | 21.000 | 40 sợi, nối module; chỗ nào cần thì cắt một đầu rồi hàn |
+| ☐ | [Tụ 470µF, chọn 16V](https://lkcg.vn/tu-hoa-470uf-10v-35v-sl-10con) | 1 | 4.000 | Giữ nguồn ổn định cho LED. Gói 10 con, dùng 1 |
+| ☐ | [Cầu chì ống 1A 5×20](https://lkcg.vn/cau-chi-1a-250v-5-20mm) | 1 | 1.000 | Bảo vệ nhánh đèn và loa khi chập. Nên lấy 2 con dự phòng |
+| ☐ | [Vỏ cầu chì 5×20](https://lkcg.vn/vo-cau-chi-cac-loai) | 1 | 4.000 | Giữ cầu chì, hỏi loại có sẵn dây |
+| ☐ | [Ống co nhiệt 2mm, 1m](https://lkcg.vn/ong-co-nhiet-3-20mm-gia-1m) | 1 | 2.000 | Bọc mối hàn từng dây |
+| ☐ | [Ống co nhiệt 5mm, 1m](https://lkcg.vn/ong-co-nhiet-3-20mm-gia-1m) | 1 | 3.000 | Bọc 4 điểm hàn chụm A, B, C, D |
+| ☐ | [Chân cắm đực thẳng 2,54mm 1×40](https://lkcg.vn/jump-don-duc-2-54mm-1x40p-11mm) | 3 | 6.000 | 2 thanh đủ cho mọi module nếu thiếu chân, 1 thanh tập hàn |
+| ☐ | [Băng dính điện](https://lkcg.vn/bang-dinh-dien-du-mau) | 1 | 5.000 | Cố định, cách điện |
+| ☐ | [Tay hàn TQ936 60W](https://lkcg.vn/tay-han-dieu-chinh-tq936-60w-220v) | 1 | 60.000 | Chỉnh 200–450°C |
+| ☐ | [Kệ gác V2](https://lkcg.vn/ke-gac-tay-han-v2) | 1 | 15.000 | Để tay hàn nóng |
+| ☐ | [Thiếc cuộn 50g](https://lkcg.vn/thiec-han-cuon-50g-han-tot) | 1 | 15.000 | Hỏi cỡ 0,6–0,8mm |
+| ☐ | [Mỡ hàn 30g](https://lkcg.vn/mo-han-mmjh-lo-30g) | 1 | 10.000 | Giúp thiếc bám. Không dùng gần lỗ mic |
+| ☐ | [Dây hút thiếc](https://lkcg.vn/day-hut-thiec-cp-2015-dai-1-5m-loai-tot) | 1 | 10.000 | Sửa mối hàn dính nhau |
+| ☐ | [Bọt biển lau mũi hàn](https://lkcg.vn/bot-bien-ve-sinh-mui-han-35x50mm) | 1 | 2.000 | Làm sạch mũi hàn |
+| ☐ | [Bộ tua vít 32 chi tiết](https://lkcg.vn/bo-tua-vit-da-nang-32-chi-tiet-sua-chua-laptop-dien-thoai-may-tinh) | 1 | 24.000 | Siết cọc vít nhỏ và vít M2.5 |
+| ☐ | [Đồng hồ vạn năng YX360-TRn](https://lkcg.vn/dong-ho-van-nang-vom-samwa-yx360-trn) | 1 | 75.000 | Kim; đo 5V, 3,3V và chập mạch. Hỏi kèm pin và que đo. Mượn được thì bỏ |
+| | **Cộng** | | **530.000** | |
 
-**Có sẵn:** sạc USB 5V từ 2A, cáp USB-C truyền được dữ liệu, tua vít nhỏ.
+### B. Linh Kiện 888 (19 ngách 238/2 Hoàng Quốc Việt, Zalo 0961.441.342)
 
-**Không mua:** camera Tapo, DFPlayer, thẻ nhớ, LM2596, adapter 12V, mỏ hàn.
+| ☐ | Món | SL | Tiền | Để làm gì, lưu ý |
+|:-:|---|:-:|--:|---|
+| ☐ | [Module 4 LED TM1637](https://linhkien888.vn/module-led-7-thanh-4-so-tm1637) | 1 | 18.000 | Hiện nhiệt độ, độ ẩm; có dấu `:` để sau làm đồng hồ. Mua sau cũng được |
+
+### C. Hỏi ở quầy A, không có thì mua chỗ khác (ước tính)
+
+| ☐ | Món | SL | Tiền | Yêu cầu |
+|:-:|---|:-:|--:|---|
+| ☐ | Loa tròn 28mm | 1 | 22.000 | **4Ω 2–3W**, dày không quá 12mm. Không lấy loa hộp chữ nhật |
+| ☐ | Dây LED COB | 0,5–1m | 40.000 | **5V**, vàng ấm 3000K, bản 8mm trở xuống. Không lấy 12V, 220V, loại đổi màu |
+| ☐ | Vít M2.5 | 9 | 5.000 | 5 con 10mm, 4 con 8mm |
+| ☐ | Giấy bạc dán keo hoặc băng đồng | 1 | 10.000 | Vòng chạm trong hột; kim loại nguyên chất, không phải nilon bạc |
+| ☐ | Ống lưới bọc dây 6–8mm | 0,5m | 10.000 | Bọc chung cáp USB và dây cảm biến |
+| ☐ | Keo, băng keo 2 mặt, 4 chân cao su | 1 bộ | 20.000 | Chân cao su cao từ 5mm để loa thoát âm |
+
+**Tổng khoảng 655.000đ**, đã gồm bộ hàn, tua vít, đồng hồ, chưa gồm in 3D.
+
+**Có sẵn hoặc mượn:** sạc USB 5V từ 2A, cáp USB-C có dữ liệu, bấm móng tay hoặc kìm cắt.
+
+**Không mua:** FR120N (cần nguồn từ 6V), IRF520, ESP32 thường, SHT30 chip rời, LM393, loa hộp 8Ω, LED 12V, PCT-215, nút PBS-11A (dài 40mm, chưa chắc vừa đế; chạm hột đã đủ).
+
+**Nối dây khi tự hàn:** Wago A, B, C, D trong `Bang_Noi_Day.md` là 4 điểm hàn chụm, bọc co nhiệt.
+
+**Mua xong cho tôi:** ảnh từng module và số đo (bảng cuối file) trước khi in đế.
 
 ## 2. In 3D
 
-Khoảng **127g** nếu in đặc, nên dự trù 150g kể cả support. File ở `3d_case/stl/`.
+Khoảng **154g** nếu in đặc, nên dự trù 180g kể cả support. File ở `3d_case/stl/`.
 
-| File | SL | Nhựa | Ghi chú |
+Chỉ 2 loại nhựa, in rời rồi sơn. Nên dùng PETG cho cả hai.
+
+| File | SL | Nhựa | Màu, ghi chú |
 |---|:-:|---|---|
-| `body.stl` | 1 | PETG xanh lá nhạt, **cho sáng qua** (Bambu Olive 32500 hoặc tương đương) | Hở đáy xuống bàn, vòm trên cần support bên trong |
-| `pit.stl` | 1 | PETG **cam trong** (Bambu Orange 32300) hoặc trong + giấy bóng kính cam | Vành xuống bàn |
-| `win.stl` | 1 | Cam hoặc đỏ trong | In nằm, dày 0,8mm |
-| `face.stl` | 1 | Kem | Đổi sang nâu/đen từ lớp 1,2mm; má tô hồng |
-| `arm_l.stl`, `arm_r.stl` | 1 + 1 | Xanh lá | Cần support |
-| `foot_l.stl`, `foot_r.stl` | 1 + 1 | Xanh lá | Mặt phẳng xuống bàn |
-| `deck.stl` | 1 | Xanh lá | Trụ hướng lên |
-| `base.stl` | 1 | Nâu | Đáy xuống bàn, cửa sổ và lỗ có thể cần support |
+| `body.stl` | 1 | **Trong** | Xanh bơ trong, phun mỏng 2–3 lớp; không phun mặt phẳng trước và bên trong. Hở đáy xuống bàn, vòm cần support bên trong |
+| `face.stl` | 1 | **Trong** | Kem phun rất mỏng để mặt phát sáng; mắt mũi miệng nâu đục, má hồng |
+| `pit.stl` | 1 | **Trong** | Không sơn, lót giấy bóng kính cam. Vành xuống bàn |
+| `win.stl` | 1 | **Trong** | Không sơn. In nằm, dày 0,8mm |
+| `arm_l`, `arm_r` | 1 + 1 | Đục | Xanh lá, cần support |
+| `foot_l`, `foot_r` | 1 + 1 | Đục | Xanh lá, mặt phẳng xuống bàn |
+| `deck.stl` | 1 | Đục | Xanh lá, trụ hướng lên |
+| `base.stl` | 1 | Đục | Nâu, đáy xuống bàn, cửa sổ và lỗ có thể cần support |
+| `pod`, `pod_lid` | 1 + 1 | Đục | Nâu; `pod` miệng xuống bàn, nắp cần support bên trong |
+| `ring.stl` | 1 | Đục | Không sơn. Vòng đệm loa 28mm; bỏ ra khi lắp loa 40mm |
 
 **CHƯA GỬI IN khi chưa đo linh kiện thật.** Chỗ lắp trong `base.stl` dựa trên kích thước giả định. Phần `body`, `face`, `pit`, `arm`, `foot` không phụ thuộc module.
 
@@ -47,10 +82,11 @@ Khoảng **127g** nếu in đặc, nên dự trù 150g kể cả support. File �
 
 | Cần đo | Giá trị đang giả định |
 |---|---|
-| ESP32-S3-Zero: dài × rộng, cao từ PCB tới tâm cổng USB | 23,5 × 18, khoảng 1,6mm |
+| ESP32-S3-DevKitC: dài × rộng, dày PCB (sửa `esp_l`, `esp_w`, `esp_t`) | 63,5 × 28 × 1,6mm; có bản dài 57mm |
 | Loa: đường kính × dày | 28 × tối đa 12mm |
 | TM1637: PCB, vùng số | 42 × 24, số 31 × 14mm |
 | MAX98357A | 19 × 18mm |
 | MOSFET | 34 × 18mm |
 | Wago: dài × rộng × cao | 30 × 18,6 × 8,4mm (xếp 4 tầng) |
-| Nút: đường kính thân | 7mm |
+| SHT30: dài × rộng mạch; đường kính cáp USB | 13 × 11mm (theo web), chỗ trong vỏ 16 × 13mm; 4,2mm |
+| Nút: đường kính thân, dài phần trong hộp | 10mm, tối đa khoảng 25mm |

@@ -1,8 +1,10 @@
 // Đèn ngủ bé bơ + đế chứa mạch Baby Monitor (OpenSCAD). Đơn vị: mm
-// Bản cắm dây Ø90 x 139 mm (có tóc: 153): ESP32-S3-Zero, MAX98357A, mic INMP441, loa 28mm, số LED TM1637
+// Bản cắm dây Ø104 x 139 mm (có tóc: 153): ESP32-S3-DevKitC, MAX98357A, mic INMP441, loa 28 hoặc 40mm, số LED TM1637
 // KÍCH THƯỚC MODULE LÀ GIẢ ĐỊNH, đo hàng thật rồi sửa trước khi in
 // Chọn part bên dưới, nhấn F6 rồi xuất từng file STL.
 //   "assembly" xem lắp ráp | "body" thân | "pit" hột | "deck" mặt đế | "base" đế
+//   "pod" vỏ hột bơ chứa SHT30 kẹp trên dây nguồn | "pod_lid" nắp thoáng
+//   "ring" vòng đệm loa 28mm trong ổ loa 40mm
 //   "hair" tóc cuống lá | "win" tấm che số (nhựa sáng, mỏng) | "face" mặt kem | "arm_l" "arm_r" tay | "foot_l" "foot_r" chân
 //   "check_*"  vùng giao giữa 2 chi tiết, phải rỗng
 part = "assembly";
@@ -37,26 +39,36 @@ foot_pos = [-12, -22.5, 1.3]; foot_size = [7.3, 10, 7.5]; foot_screw = [-12, -25
 use_hair = false;                      // true: có tóc cuống lá (cao thêm 14mm)
 lash_w = 1.1; cheek_x = 15; cheek_z = 53.5; cheek_r = 2.8;
 leaf = [11.5, 6.5, 2.4];               // nửa kích thước lá; cả khối tóc rộng hơn 40mm
-grass_r = 4.5; grass_at = 41;
+grass_r = 4.5; grass_at = 47;
 
 // Đế: mặt trước phẳng để gắn màn hình số
-base_r1 = 45; base_r2 = 44; base_h = 44;
-base_wall = 2; floor_t = 2; front_y = -39;
+base_r1 = 52; base_r2 = 51; base_h = 44;
+base_wall = 2; floor_t = 2; front_y = -46;
 deck_t = 3;  lip_h = 6;  lip_t = 2;  lip_screw_z = 3;
-boss_r = 40; boss_angles = [45, 135, 225, 315];     // vít M2.5
+boss_r = 47; boss_angles = [0, 90, 188, 238, 302];   // 5 vít M2.5
 post_r = 7;  post_t = 2;  post_h = 56;              // trụ quấn 0,3m LED bản 8mm
 
 // Linh kiện: ĐO LẠI hàng thật trước khi in
-spk_d = 28;  spk_pos = [0, -20];       // loa tròn 28mm dày tối đa 12mm, hướng xuống
-esp_l = 23.5; esp_back = 41;           // ESP32-S3-Zero, USB-C quay ra sau
-esp_lift = 20;                         // chừa chỗ đầu Dupont cắm từ dưới lên
-usb_w = 13;  usb_h = 8;
-usb_z = floor_t + esp_lift + 3.2;      // PCB 1,6 + nửa cổng USB
+spk_d = 40;  spk_pos = [-13, -19];     // ổ loa 40mm (vành dày ≤6, nam châm ≤30 x 16mm), hướng xuống
+ring_d = 28; ring_h = 4;               // loa đang dùng: 28mm, đặt trong vòng đệm "ring"
+// ESP32-S3-DevKitC đứng trên cạnh dài, chân cắm quay vào giữa, USB-C quay ra sau
+esp_l = 63.5; esp_w = 28; esp_t = 1.6; // bản sao có loại dài 57, hãng gốc khoảng 70
+esp_x = 29.5; esp_back = 33; esp_lift = 2;   // mặt có chân, đầu USB, cách sàn
+esp_comp = 4.4;                        // linh kiện mặt ngoài cao nhất + khe
+usb_w = 12;  usb_h = 26;               // cửa chung cho cả 2 cổng USB-C (đứng)
+usb_z = floor_t + esp_lift + esp_w/2;
 disp_w = 42; disp_hh = 24; disp_z = 29; // PCB TM1637, tâm cao disp_z
 win_w = 32;  win_hh = 16; win_t = 0.8; // cửa sổ số
-mod_l = 19; mod_w = 18; mod_x = 27.5; mod_y = 4;  // khay MAX98357A (bên -X)
-mic_a = 200; mic_z = 30;               // lỗ mic, xa loa
-btn_a = 58;  btn_z = 28; btn_d = 7.2;  // nút phụ phía sau
+mod_l = 19; mod_w = 18; mod_x = 34; mod_y = 11;  // khay MAX98357A (bên -X)
+mic_a = 206; mic_z = 30;               // lỗ mic, xa loa
+btn_a = 68;  btn_z = 17; btn_d = 10.3; // nút phụ 10mm phía sau, nằm giữa 2 hàng chân ESP32
+vent_angles = [-24, -18, -12, 12, 18, 24, 156, 162, 168, 174];
+// Vỏ cảm biến: SHT30 nằm ngang trục, đầu Dupont dọc trục, kẹp trên cáp USB
+pod_r = 13; pod_h = 30; pod_t = 1.4;  pod_tail = 8.5; pod_lid_h = 8;
+pod_in = 7.6;                          // gờ chặn mạch SHT30 (mạch khoảng 16 x 13)
+cable_d = 4.2;                         // cáp USB: ĐO LẠI
+sht_z = 33; sht_w = 13; sht_h = 5;     // khe dây cảm biến, ngay trên cổng USB
+grass_skip = [0, 60, 90, 120, 188];    // chừa chỗ vít nắp và đường tua vít bắt thân
 
 module egg(o = 0) {                    // o: thụt vào so với mặt ngoài
     intersection() {
@@ -199,7 +211,7 @@ module deck() {
         union() {
             difference() { cylinder(h = deck_t, r = base_r2); front_cut(); }
             // viền cỏ, chừa chỗ vít, chân và mặt trước
-            for (a = [-24 : 12 : 204]) if (abs(a - 45) > 9 && abs(a - 135) > 9)
+            for (a = [-24 : 12 : 204]) if (min([for (g = grass_skip) abs(a - g)]) > 8.5)
                 rotate([0, 0, a]) translate([grass_at, 0, 2]) intersection() {
                     sphere(grass_r - (abs(a) % 24 == 0 ? 0 : 0.9), $fn = 40);
                     translate([-10, -10, -2]) cube([20, 20, 20]);
@@ -234,14 +246,14 @@ module base() {
             translate([spk_pos[0], spk_pos[1], -1]) rotate([0, 0, i * 360 / max(1, r)])
                 translate([r, 0, 0]) cylinder(h = 10, d = 2.5, $fn = 16);
         // USB-C phía sau
-        translate([-usb_w/2, base_r2 - 6, usb_z - usb_h/2]) cube([usb_w, 12, usb_h]);
+        translate([esp_x + esp_t + 1.6 - usb_w/2, esp_back, usb_z - usb_h/2]) cube([usb_w, 22, usb_h]);
         // khe dây SHT30 (lọt đầu Dupont), nút phụ, lỗ mic
-        rotate([0, 0, 122]) translate([38, -6, 6]) cube([12, 12, 5]);
-        rotate([0, 0, btn_a]) translate([36, 0, btn_z]) rotate([0, 90, 0]) cylinder(h = 14, d = btn_d, $fn = 32);
-        rotate([0, 0, mic_a]) translate([36, 0, mic_z]) rotate([0, 90, 0]) cylinder(h = 14, d = 2.2, $fn = 20);
+        translate([esp_x + esp_t + 1.6 - sht_w/2, esp_back, sht_z]) cube([sht_w, 22, sht_h]);
+        rotate([0, 0, btn_a]) translate([43, 0, btn_z]) rotate([0, 90, 0]) cylinder(h = 14, d = btn_d, $fn = 32);
+        rotate([0, 0, mic_a]) translate([43, 0, mic_z]) rotate([0, 90, 0]) cylinder(h = 14, d = 2.2, $fn = 20);
         // khe thoáng hai bên
-        for (s = [0, 180]) for (a = [-12 : 6 : 12]) rotate([0, 0, s + a])
-            translate([38, -1, 8]) cube([12, 2, 12]);
+        for (a = vent_angles) rotate([0, 0, a])
+            translate([45, -1, 8]) cube([12, 2, 12]);
     }
     // trụ bắt vít mặt đế, gắn liền vách
     intersection() {
@@ -256,14 +268,77 @@ module base() {
         cylinder(h = 4, d = spk_d + 2*gap + 3);
         translate([0, 0, -1]) cylinder(h = 10, d = spk_d + 2*gap);
     }
-    // ray kê ESP32 giữa hai hàng chân, và gờ chặn khi cắm USB
-    for (s = [-1, 1]) translate([s*3.5 - 1, esp_back - esp_l + 1, floor_t - eps]) cube([2, esp_l - 4, esp_lift]);
-    translate([-4.5, esp_back - esp_l - gap - 1.6, floor_t - eps]) cube([9, 1.6, esp_lift + 2]);
+    esp_holder();
     // khung khay MAX98357A; MOSFET dán băng keo 2 mặt bên +X
     translate([-mod_x, mod_y, floor_t - eps]) difference() {
         translate([-mod_l/2 - gap - 1, -mod_w/2 - gap - 1, 0]) cube([mod_l + 2*gap + 2, mod_w + 2*gap + 2, 2]);
         translate([-mod_l/2 - gap, -mod_w/2 - gap, -1]) cube([mod_l + 2*gap, mod_w + 2*gap, 10]);
     }
+}
+
+// Giá ESP32: bệ kê, vách chặn đầu trước có mấu giữa hai hàng chân, 2 trụ chặn mặt ngoài, gờ thấp đầu sau.
+// Lắp xong chấm keo nến ở hai góc.
+module esp_holder() translate([0, 0, floor_t - eps]) {
+    y0 = esp_back - esp_l;
+    translate([esp_x - 0.4, y0, 0]) cube([esp_t + 0.8, esp_l, esp_lift]);
+    translate([esp_x - 1.9, y0 - gap - 1.8, 0]) cube([esp_t + 3.8, 1.8, esp_lift + esp_w - 6]);
+    translate([esp_x - 1.9, y0 - gap - eps, esp_lift + 6]) cube([1.6, 1.5, esp_w - 12]);
+    for (y = [y0 + 6, esp_back - 22]) {
+        translate([esp_x + esp_t + esp_comp, y, 0]) cube([1.8, 5, 20]);
+        translate([esp_x, y, 0]) cube([esp_t + esp_comp + 1, 5, esp_lift - 0.4]);
+    }
+    translate([esp_x - 0.4, esp_back + gap, 0]) cube([esp_t + 0.8, 1.8, esp_lift + 1.2]);
+}
+
+// Vỏ hột bơ: in miệng xuống bàn. Gờ trong chặn mạch, đuôi luồn dây, kẹp chữ C ôm cáp.
+module pod() difference() {
+    union() {
+        hull() {
+            cylinder(h = 12, r = pod_r);
+            translate([0, 0, pod_h - 1]) cylinder(h = 1, r = pod_tail);
+        }
+        difference() {
+            union() {
+                translate([0, pod_r + cable_d/2 + 1.2, 0]) cylinder(h = 12, d = cable_d + 3.2, $fn = 40);
+                translate([-3, pod_r - 2, 0]) cube([6, 4, 12]);
+            }
+            translate([0, pod_r + cable_d/2 + 1.2, -1]) cylinder(h = 14, d = cable_d, $fn = 40);
+            translate([-cable_d*0.36, pod_r + cable_d/2 + 1.2, -1]) cube([cable_d*0.72, 10, 14]);
+        }
+    }
+    difference() {
+        translate([0, 0, -eps]) hull() {
+            cylinder(h = 12, r = pod_r - pod_t);
+            translate([0, 0, pod_h - pod_t - 1]) cylinder(h = 1, r = pod_tail - pod_t);
+        }
+        for (a = [45 : 90 : 315]) rotate([0, 0, a]) hull() {      // gờ, vát 45 độ để in không cần support
+            translate([pod_r - pod_t, -1, 4.4]) cube([0.5, 2, 9]);
+            translate([pod_in, -1, 8.4]) cube([0.5, 2, 5]);
+        }
+    }
+    translate([-5.75, -2, pod_h - 4]) cube([11.5, 4, 8]);         // lỗ đuôi lọt đầu Dupont 4 chân
+    for (a = [0 : 45 : 315]) if (a != 90) rotate([0, 0, a]) translate([pod_r - 4, -1, 6]) cube([8, 2, 8]);
+}
+module pod_lid() difference() {
+    union() {
+        intersection() {
+            scale([1, 1, pod_lid_h/pod_r]) sphere(pod_r);
+            translate([-20, -20, 0]) cube([40, 40, 40]);
+        }
+        translate([0, 0, -3.5]) cylinder(h = 3.5 + eps, r = pod_r - pod_t - 0.2);
+    }
+    intersection() {
+        scale([1, 1, (pod_lid_h - 1.4)/(pod_r - 2.6)]) sphere(pod_r - 2.6);
+        translate([-20, -20, -eps]) cube([40, 40, 40]);
+    }
+    translate([0, 0, -4]) cylinder(h = 4 + 2*eps, r = pod_r - 2.6);
+    for (x = [-6 : 4 : 6]) translate([x - 1, -7, 0.8]) cube([2, 14, 20]);
+}
+
+// Vòng đệm: bỏ ra khi đổi sang loa 40mm
+module ring() difference() {
+    cylinder(h = ring_h, d = spk_d + gap);
+    translate([0, 0, -1]) cylinder(h = ring_h + 2, d = ring_d + 2*gap);
 }
 
 // Tấm che số: dán từ trong, nhựa sáng (kem/đỏ trong); in nằm
@@ -277,6 +352,9 @@ else if (part == "pit") pit();
 else if (part == "deck") deck();
 else if (part == "base") base();
 else if (part == "win") win();
+else if (part == "ring") ring();
+else if (part == "pod") pod();
+else if (part == "pod_lid") pod_lid();
 else if (part == "hair") hair();
 else if (part == "face") face();
 else if (part == "arm_l") arm_l();

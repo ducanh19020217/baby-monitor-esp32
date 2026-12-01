@@ -1,6 +1,7 @@
 #pragma once
 // Logic thuần: không dùng thư viện Arduino để test được trên máy tính.
 // Mọi hàm nhận `now` = millis(); phép trừ uint32_t nên không lỗi khi millis() tràn.
+#include <math.h>
 #include <stdint.h>
 
 namespace cfg {
@@ -14,6 +15,8 @@ const uint32_t CRY_ALERT_MS   = 5 * MIN_MS;   // còn khóc sau 5 phút thì bá
 const uint32_t CRY_GAP_MS     = 10 * MIN_MS;  // im 10 phút thì coi là đợt khóc mới
 const uint32_t PING_LOST_MS   = 30 * MIN_MS;  // mất tín hiệu điện thoại cũ
 const uint32_t TEMP_REPEAT_MS = 30 * MIN_MS;  // nhắc lại cảnh báo nhiệt độ
+const uint32_t FADE_MANUAL_MS = 600000UL;     // nhạc bật tay: nhỏ dần trong 10 phút cuối (không quá 1/3 giờ hẹn)
+const uint32_t FADE_SOOTHE_MS = 120000UL;     // dỗ bé: nhỏ dần trong 2 phút cuối
 const uint32_t PLAY_MS   = 120000UL;          // phát nhạc 2 phút thì ngừng để nghe
 const uint32_t LISTEN_MS = 12000UL;           // nghe 12 giây
 const uint8_t  SENSOR_FAILS   = 6;            // 6 lần x 10s
@@ -73,6 +76,21 @@ class Controller {
   uint8_t takeEvents() { uint8_t e = _events; _events = 0; return e; }
 
   // -- đầu vào --
+  // Hệ số âm lượng 0..1: nhỏ dần trước khi nhạc tự tắt. Khóc lại thì về 1.
+  float musicFade(uint32_t now) const {
+    float f = 0;
+    if (_manualMusic) {
+      uint32_t w = cfg::FADE_MANUAL_MS < manualOnMs / 3 ? cfg::FADE_MANUAL_MS : manualOnMs / 3;
+      f = tail(now - _musicAt, manualOnMs, w);
+    }
+    if (sootheMusic()) {
+      float a = tail(now - _sootheUntilBase, cfg::SOOTHE_MS, cfg::FADE_SOOTHE_MS);
+      float b = tail(now - _sootheStart, cfg::SOOTHE_MAX_MS, cfg::FADE_SOOTHE_MS);
+      if (b < a) a = b;
+      if (a > f) f = a;
+    }
+    return f;
+  }
   // Trả về true nếu lệnh tự động được thực hiện
   bool onCry(uint32_t now, bool fromPhone = false) {
     trackCry(now);
@@ -151,6 +169,13 @@ class Controller {
   }
 
  private:
+  static float tail(uint32_t age, uint32_t total, uint32_t w) {
+    if (age >= total) return 0;
+    uint32_t left = total - age;
+    if (left >= w) return 1;
+    float x = (float)left / w;
+    return x * x;                    // bình phương: tai nghe nhỏ dần đều hơn
+  }
   void lock(uint32_t now, uint32_t len) { _locked = true; _lockAt = now; _lockLen = len; }
   void endSoothe(uint32_t now, uint32_t len) {
     _soothing = _lightMuted = _musicMuted = false;
@@ -174,6 +199,16 @@ class Controller {
   uint32_t _sootheStart = 0, _sootheUntilBase = 0, _lockAt = 0, _lockLen = 0;
   uint32_t _lightAt = 0, _musicAt = 0, _cryFirst = 0, _cryLast = 0, _tempAt = 0, _lastPing = 0;
 };
+
+// ---- Bù nhiệt độ cảm biến: giữ nguyên lượng hơi nước, tính lại độ ẩm theo nhiệt độ mới (Magnus) ----
+const float TEMP_OFFSET_MAX = 5;
+inline float satVapor(float t) { return expf(17.62f * t / (243.12f + t)); }
+inline void applyTempOffset(float off, float& t, float& h) {
+  if (!(off >= -TEMP_OFFSET_MAX && off <= TEMP_OFFSET_MAX) || off == 0) return;
+  float n = h * satVapor(t) / satVapor(t + off);
+  t += off;
+  h = n < 0 ? 0 : (n > 100 ? 100 : n);
+}
 
 // ---- Xen kẽ phát nhạc và nghe: mic không phân biệt được khi loa đang kêu ----
 class ListenGate {

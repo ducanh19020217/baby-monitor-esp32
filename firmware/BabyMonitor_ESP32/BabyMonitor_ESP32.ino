@@ -30,7 +30,7 @@ const int PIN_I2S_BCLK = 4, PIN_I2S_LRC = 5, PIN_I2S_DIN = 6, PIN_AMP_SD = 7;
 const int PIN_SDA = 8, PIN_SCL = 9;
 const int PIN_LED = 10;
 const int PIN_BTN = 2;                                          // nút phụ, nối xuống 3V3
-const int PIN_TM_CLK = 44, PIN_TM_DIO = 3;                      // TM1637 (44 in chữ RX trên S3-Zero)
+const int PIN_TM_CLK = 14, PIN_TM_DIO = 3;                      // TM1637 (không dùng 43/44: DevKitC nối chip USB)
 const int PIN_MIC_SCK = 11, PIN_MIC_WS = 12, PIN_MIC_SD = 13;   // INMP441, L/R nối GND
 
 // ---- Giới hạn phần cứng ----
@@ -54,6 +54,7 @@ int    gTrackM = 1;                 // bài khi bật tay
 int    gVolume = 40;                // 0-100% của VOL_MAX
 int    gSens = 50;                  // độ nhạy mic 1-100
 bool   gAlways = false;             // luôn hiện số
+int    gOff10 = 0;                  // bù nhiệt độ, đơn vị 0,1 độ (-50..50)
 bool   gSave = false;               // cần lưu cài đặt
 
 volatile float    audioGain = 0;    // loop() ghi, audioTask đọc
@@ -176,6 +177,7 @@ BLYNK_WRITE(V4) { Lock l; ctl.autoEnabled = param.asInt() == 1; }
 BLYNK_WRITE(V5) { int t = param.asInt(); if (t >= 1 && t <= 5) { Lock l; gTrack = t; gSave = true; } }
 BLYNK_WRITE(V17) { int t = param.asInt(); if (t >= 1 && t <= 5) { Lock l; gTrackM = t; gSave = true; } }
 BLYNK_WRITE(V18) { int m = param.asInt(); if (m >= 5 && m <= 240) { Lock l; ctl.manualOnMs = m * cfg::MIN_MS; gSave = true; } }
+BLYNK_WRITE(V19) { float o = param.asFloat(); if (o >= -TEMP_OFFSET_MAX && o <= TEMP_OFFSET_MAX) { Lock l; gOff10 = (int)roundf(o * 10); gSave = true; } }
 BLYNK_WRITE(V6) {
   if (param.asInt() != 1) return;
   { Lock l; ctl.onCry(millis(), true); }
@@ -201,21 +203,24 @@ void blynkPush() {
   static uint8_t pending = 0;       // cảnh báo chờ gửi, không mất khi rớt mạng
 
   bool a, b, c; int br; float t, h;
-  int cur[4];                       // cài đặt đổi trên web: báo lại app
-  static int sent[4] = {-1, -1, -1, -1};
+  int cur[5];                       // cài đặt đổi trên web: báo lại app
+  static int sent[5] = {-1, -1, -1, -1, 0};
   {
     Lock l;
     a = ctl.soothing(); b = ctl.lightOn(); c = ctl.musicOn();
     br = (int)(ctl.brightness + 0.5f); t = gTemp; h = gHum;
-    cur[0] = gTrack; cur[1] = gVolume; cur[2] = gTrackM; cur[3] = ctl.manualOnMs / cfg::MIN_MS;
+    cur[0] = gTrack; cur[1] = gVolume; cur[2] = gTrackM; cur[3] = ctl.manualOnMs / cfg::MIN_MS; cur[4] = gOff10;
     pending |= ctl.takeEvents();
   }
   if (sent[0] < 0) memcpy(sent, cur, sizeof(cur));
   if (!Blynk.connected()) return;
 
-  static const int PIN[4] = {V5, V9, V17, V18};
-  for (int k = 0; k < 4; k++)
-    if (cur[k] != sent[k]) { Blynk.virtualWrite(PIN[k], cur[k]); sent[k] = cur[k]; }
+  static const int PIN[5] = {V5, V9, V17, V18, V19};
+  for (int k = 0; k < 5; k++)
+    if (cur[k] != sent[k]) {
+      if (k == 4) Blynk.virtualWrite(PIN[k], cur[k] / 10.0f); else Blynk.virtualWrite(PIN[k], cur[k]);
+      sent[k] = cur[k];
+    }
   if (blynkDirty || a != s0)  { Blynk.virtualWrite(V0, a ? 1 : 0); s0 = a; }
   if (blynkDirty || b != s7)  { Blynk.virtualWrite(V7, b ? 1 : 0); s7 = b; }
   if (blynkDirty || c != s12) { Blynk.virtualWrite(V12, c ? 1 : 0); s12 = c; }
@@ -349,9 +354,9 @@ void setupWeb() {
     else snprintf(temp, sizeof(temp), "\"t\":%.1f,\"h\":%.0f", gTemp, gHum);
     snprintf(buf, sizeof(buf),
              "{%s,\"mic\":%.0f,\"light\":%d,\"music\":%d,\"soothe\":%d,\"track\":%d,\"trackm\":%d,"
-             "\"vol\":%d,\"timer\":%lu,\"free\":%u,\"s4\":%u,\"s5\":%u}",
+             "\"vol\":%d,\"timer\":%lu,\"off\":%d,\"free\":%u,\"s4\":%u,\"s5\":%u}",
              temp, (float)micSpl, ctl.lightOn(), ctl.musicOn(), ctl.soothing(), gTrack, gTrackM, gVolume,
-             (unsigned long)(ctl.manualOnMs / cfg::MIN_MS), (unsigned)room, (unsigned)s4, (unsigned)s5);
+             (unsigned long)(ctl.manualOnMs / cfg::MIN_MS), gOff10, (unsigned)room, (unsigned)s4, (unsigned)s5);
     web.send(200, "application/json", buf);
   });
   web.on("/set", []() {
@@ -363,6 +368,10 @@ void setupWeb() {
       if (m >= 1 && m <= 5) gTrackM = m;
       if (v >= 1 && v <= 100) gVolume = v;
       if (k >= 5 && k <= 240) ctl.manualOnMs = k * cfg::MIN_MS;
+      if (web.hasArg("off") && web.arg("off").length()) {
+        int o = web.arg("off").toInt();          // đơn vị 0,1 độ
+        if (o >= -50 && o <= 50) gOff10 = o;
+      }
       gSave = true;
     }
     webOk("OK");
@@ -544,27 +553,27 @@ void readSensor(uint32_t now) {
   float t = NAN, h = NAN;
   bool ok = began && sht31.readBoth(&t, &h) && !isnan(t) && !isnan(h);
   Lock l;
-  if (ok) { gTemp = t; gHum = h; ctl.onTemp(t, now); ctl.onHum(h, now); }
+  if (ok) { applyTempOffset(gOff10 / 10.0f, t, h); gTemp = t; gHum = h; ctl.onTemp(t, now); ctl.onHum(h, now); }
   else    { gTemp = gHum = NAN; began = false; ctl.onSensorFail(); }
 }
 
 void saveSettings(uint32_t now) {
   static uint32_t due = 0;
   static bool waiting = false;
-  float b; int v, t, s, tm, mn; bool a;
+  float b; int v, t, s, tm, mn, of; bool a;
   {
     Lock l;
     if (gSave) { gSave = false; waiting = true; due = now; }
-    b = ctl.brightness; v = gVolume; t = gTrack; s = gSens; a = gAlways; tm = gTrackM; mn = ctl.manualOnMs / cfg::MIN_MS;
+    b = ctl.brightness; v = gVolume; t = gTrack; s = gSens; a = gAlways; tm = gTrackM; mn = ctl.manualOnMs / cfg::MIN_MS; of = gOff10;
   }
   if (waiting && now - due >= 3000) {   // gộp nhiều lần đổi thành một lần ghi flash
     waiting = false;
-    prefs.putFloat("bright", b); prefs.putInt("vol", v); prefs.putInt("track", t); prefs.putInt("sens", s); prefs.putBool("always", a); prefs.putInt("trackm", tm); prefs.putInt("timer", mn);
+    prefs.putFloat("bright", b); prefs.putInt("vol", v); prefs.putInt("track", t); prefs.putInt("sens", s); prefs.putBool("always", a); prefs.putInt("trackm", tm); prefs.putInt("timer", mn); prefs.putInt("off10", of);
   }
 }
 
 void setup() {
-  ledcAttach(PIN_LED, 5000, 12);
+  ledcAttach(PIN_LED, 500, 12);       // 500 Hz: module MOSFET có opto không kịp ở 5 kHz
   ledcWrite(PIN_LED, 0);
   pinMode(PIN_BTN, INPUT_PULLDOWN);
   pinMode(PIN_TM_CLK, OUTPUT);
@@ -581,6 +590,8 @@ void setup() {
   gSens = prefs.getInt("sens", 50);
   gAlways = prefs.getBool("always", false);
   gTrackM = prefs.getInt("trackm", 1);
+  gOff10 = prefs.getInt("off10", 0);
+  if (gOff10 < -50 || gOff10 > 50) gOff10 = 0;
   ctl.manualOnMs = prefs.getInt("timer", 60) * cfg::MIN_MS;
 
   if (!LittleFS.begin(true)) Serial.println("Loi bo nho nhac");   // lần đầu tự định dạng
@@ -619,7 +630,7 @@ void loop() {
     ctl.tick(now);
     bool mute = gate.update(ctl.musicOn(), ampIdle, now);
     audioTrack = ctl.sootheMusic() ? gTrack : gTrackM;
-    audioGain = (ctl.musicOn() && !mute) ? VOL_MAX * gVolume / 100.0f : 0;
+    audioGain = (ctl.musicOn() && !mute) ? VOL_MAX * gVolume / 100.0f * ctl.musicFade(now) : 0;
   }
   listenNow = gate.listening();
   updateLight();
