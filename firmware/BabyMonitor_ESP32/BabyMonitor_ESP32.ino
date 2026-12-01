@@ -1,5 +1,5 @@
-// Đèn ngủ bé bơ - ESP32-S3 (SuperMini / S3-Zero), đã biên dịch với arduino-esp32 core 4.0.0
-// Arduino IDE: Board "ESP32S3 Dev Module", USB CDC On Boot: Enabled, Flash Size: 4MB,
+// Đèn ngủ bé bơ - ESP32-S3-DevKitC N8R2, đã biên dịch với arduino-esp32 core 4.0.0
+// Arduino IDE: Board "ESP32S3 Dev Module", USB CDC On Boot: Enabled, Flash Size: 8MB,
 //              Partition Scheme: "Custom" (dùng partitions.csv cạnh file này)
 // Lần đầu phải nạp qua USB vì đổi cách chia bộ nhớ.
 // Thư viện: Blynk, Adafruit SHT31 Library

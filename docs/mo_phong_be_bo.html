@@ -135,11 +135,11 @@ select{font:16px "Be Vietnam Pro",sans-serif;min-height:40px;border-radius:10px;
 </div></section>
 
 <section class="band" style="background:color-mix(in srgb,var(--green) 14%,var(--bg))"><div class="in">
-<div class="wirehead"><h2>Cắm dây theo từng bước</h2><div class="row" id="steps" role="group" aria-label="Bước cắm dây"></div></div>
+<div class="wirehead"><h2>Nối dây theo từng bước</h2><div class="row" id="steps" role="group" aria-label="Bước nối dây"></div></div>
 <p id="stepText" style="margin-bottom:12px"></p>
 <div class="scroll"><svg id="wires" viewBox="0 0 1240 700" role="img" aria-label="Sơ đồ nối dây ESP32-S3 với loa, đèn, mic, cảm biến, dây chạm, màn hình số và nút"></svg></div>
 <p class="hint">Dây chạy nét đứt là đang hoạt động theo mô phỏng phía trên. Số trên dây khớp với Bang_Noi_Day.md. Vị trí chân vẽ cho dễ nhìn: hãy dò theo chữ in trên board.</p>
-<p class="warn">Rút điện trước khi cắm. Mic và SHT30 chỉ dùng 3V3, cắm 5V có thể hỏng. Tụ phải đúng cực: vạch trên thân là cực âm. Hai dây loa không nối vào GND.</p>
+<p class="warn">Rút điện trước khi hàn hoặc cắm. A, B, C, D là 4 điểm hàn chụm, bọc co nhiệt. Mic và SHT30 chỉ dùng 3V3, cắm 5V có thể hỏng. Tụ phải đúng cực: vạch trên thân là cực âm. Hai dây loa không nối vào GND.</p>
 <ul class="list" id="list"></ul>
 </div></section>
 
@@ -259,44 +259,44 @@ $('bSound').onclick=()=>{try{if(!ac){ac=new(window.AudioContext||window.webkitAu
 const R='#d63a2f',K='light-dark(#4a4a4a,#c9c9c9)',Y='#e0a100',C='#1f8fc4',G='#3f9a3a',P='#a24fc0',O='#e8862a';
 // [số, từ, tới, màu, bước, hoạt động, đường, vị trí số]
 const WI=[
-['3','ESP32 GND','Wago B',K,1,'pw','M115 560V500H30V18H520V50',[30,400]],
-['B–D','Wago B','Wago D',K,1,'pw','M590 75H700',[645,75]],
-['C','ESP32 3V3','Wago C',R,1,'pw','M1170 560V500H1215V18H1010V50',[1215,400]],
-['18','SHT30 VIN','Wago C',R,1,'pw','M985 250V195H1015V100',[1015,150]],
-['19','SHT30 GND','Wago D',K,1,'pw','M1035 250V215H870V100',[930,215]],
+['3','ESP32 GND','Điểm B',K,1,'pw','M115 560V500H30V18H520V50',[30,400]],
+['B–D','Điểm B','Điểm D',K,1,'pw','M590 75H700',[645,75]],
+['C','ESP32 3V3','Điểm C',R,1,'pw','M1170 560V500H1215V18H1010V50',[1215,400]],
+['18','SHT30 VIN','Điểm C',R,1,'pw','M985 250V195H1015V100',[1015,150]],
+['19','SHT30 GND','Điểm D',K,1,'pw','M1035 250V215H870V100',[930,215]],
 ['20','SHT30 SDA','GPIO 8',Y,1,'sht','M985 350V560',[985,450]],
 ['21','SHT30 SCL','GPIO 9',C,1,'sht','M1035 350V560',[1035,490]],
 ['1','ESP32 5V','Cầu chì 1A',R,2,'pw','M150 560V480H55V75H80',[55,420]],
-['2','Cầu chì 1A','Wago A',R,2,'pw','M140 75H190',[165,75]],
-['4','Wago A','MAX98357A VIN',R,2,'pw','M220 100V250',[220,200]],
-['5','Wago B','MAX98357A GND',K,2,'pw','M500 100V130H290V250',[290,200]],
+['2','Cầu chì 1A','Điểm A',R,2,'pw','M140 75H190',[165,75]],
+['4','Điểm A','MAX98357A VIN',R,2,'pw','M220 100V250',[220,200]],
+['5','Điểm B','MAX98357A GND',K,2,'pw','M500 100V130H290V250',[290,200]],
 ['9','MAX98357A BCLK','GPIO 4',Y,2,'aud','M190 350V560',[190,410]],
 ['10','MAX98357A LRC','GPIO 5',C,2,'aud','M230 350V560',[230,445]],
 ['11','MAX98357A DIN','GPIO 6',G,2,'aud','M270 350V560',[270,410]],
 ['12','MAX98357A SD','GPIO 7',P,2,'aud','M310 350V560',[310,445]],
 ['13','MAX98357A cọc vít','Loa (2 dây)',O,2,'aud','M160 292H133M160 308H133',[146,270]],
-['6','Wago A','MOSFET VIN+',R,3,'pw','M310 100V165H455V250',[385,165]],
-['7','Wago B','MOSFET VIN−',K,3,'pw','M520 100V250',[520,150]],
+['6','Điểm A','MOSFET VIN+',R,3,'pw','M310 100V165H455V250',[385,165]],
+['7','Điểm B','MOSFET VIN−',K,3,'pw','M520 100V250',[520,150]],
 ['8','Tụ 470µF: + vào VIN+','− (có vạch) vào VIN−',O,3,'pw','M455 225H472M503 225H520',[487,200]],
 ['14','MOSFET PWM','GPIO 10',Y,3,'led','M480 350V560',[480,450]],
-['15','MOSFET GND (tín hiệu)','Wago B',K,3,'pw','M585 250V195H565V100',[565,150]],
+['15','MOSFET GND (tín hiệu)','Điểm B',K,3,'pw','M585 250V195H565V100',[565,150]],
 ['16','MOSFET OUT+','LED +',R,3,'led','M610 285H680',[646,285]],
 ['17','MOSFET OUT−','LED −',K,3,'led','M610 325H680',[646,325]],
-['23','Mic VDD','Wago C',R,4,'pw','M760 250V180H990V100',[952,180]],
-['24','Mic GND','Wago D',K,4,'pw','M805 250V100',[805,140]],
-['25','Mic L/R','Wago D',K,4,'pw','M850 250V100',[850,140]],
+['23','Mic VDD','Điểm C',R,4,'pw','M760 250V180H990V100',[952,180]],
+['24','Mic GND','Điểm D',K,4,'pw','M805 250V100',[805,140]],
+['25','Mic L/R','Điểm D',K,4,'pw','M850 250V100',[850,140]],
 ['26','Mic SCK','GPIO 11',Y,4,'mic','M760 350V560',[760,410]],
 ['27','Mic WS','GPIO 12',C,4,'mic','M805 350V560',[805,450]],
 ['28','Mic SD','GPIO 13',G,4,'mic','M850 350V560',[850,410]],
 ['22','Vòng đồng trong hột','GPIO 1',O,5,'tch','M1120 345V560',[1120,450]],
-['29','TM1637 VCC','Wago C',R,6,'pw','M627 420V125H948V100',[627,385]],
-['30','TM1637 GND','Wago D',K,6,'pw','M665 420V150H720V100',[665,400]],
+['29','TM1637 VCC','Điểm C',R,6,'pw','M627 420V125H948V100',[627,385]],
+['30','TM1637 GND','Điểm D',K,6,'pw','M665 420V150H720V100',[665,400]],
 ['31','TM1637 CLK','GPIO 14',Y,6,'dsp','M580 490V560',[580,525]],
 ['32','TM1637 DIO','GPIO 3',C,6,'dsp','M640 490V560',[640,525]],
 ['33','Nút phụ, dây 1','GPIO 2',O,6,'btn','M917 490V560',[917,525]],
-['34','Nút phụ, dây 2','Wago C (3V3)',R,6,'pw','M917 420V140H968V100',[917,385]]];
+['34','Nút phụ, dây 2','Điểm C (3V3)',R,6,'pw','M917 420V140H968V100',[917,385]]];
 const ST=[['Tất cả','Toàn bộ dây. Bấm vào một dây hoặc một dòng bên dưới để làm nổi.'],
-['1. SHT30','Nối GND và 3V3 ra Wago trước, rồi cắm cảm biến. Trang web phải hiện nhiệt độ sau khoảng 15 giây.'],
+['1. SHT30','Nối GND và 3V3 từ điểm B, D, C trước, rồi cắm cảm biến. Trang web phải hiện nhiệt độ sau khoảng 15 giây.'],
 ['2. Loa','Cắm nguồn 5V qua cầu chì, MAX98357A và loa. Bấm Nhạc để thử.'],
 ['3. Đèn','Cắm MOSFET, tụ và LED. Bấm Đèn để thử.'],
 ['4. Mic','Cắm mic. Vỗ tay, số dB trên trang web phải tăng.'],
@@ -311,7 +311,7 @@ let parts=box(160,250,180,100,'MAX98357A',[[220,'VIN'],[290,'GND']],[[190,'BCLK'
 +`<rect id="ledS" x="680" y="262" width="34" height="86" rx="6" class="box"/>`+[275,292,309,326].map(y=>`<rect class="ledc" x="690" y="${y}" width="14" height="9" rx="2" fill="#8a7a50"/>`).join('')+`<text x="697" y="372" text-anchor="middle">LED 5V</text>`
 +box(540,420,160,70,'TM1637',[[627,'VCC'],[665,'GND']],[[580,'CLK'],[640,'DIO']])+box(887,420,60,70,'Nút',[[917,'']],[[917,'']])
 +`<circle id="pitD" cx="1120" cy="300" r="45" fill="#7d431a" stroke="currentColor" stroke-width="2"/><circle cx="1120" cy="300" r="34" fill="none" stroke="#ffb86b" stroke-width="5"/><text x="1120" y="240" text-anchor="middle">Hột</text>`
-+[[190,'A: 5V'],[475,'B: GND'],[700,'D: GND'],[940,'C: 3V3']].map(([x,t])=>{const w=x===700?190:x===940?115:x===190?135:115;return box(x,50,w,50,'Wago '+t,[],[],'wago')}).join('')
++[[190,'A: 5V'],[475,'B: GND'],[700,'D: GND'],[940,'C: 3V3']].map(([x,t])=>{const w=x===700?190:x===940?115:x===190?135:115;return box(x,50,w,50,'Điểm '+t,[],[],'wago')}).join('')
 +`<rect x="80" y="62" width="60" height="26" rx="13" class="box"/><text class="pin" x="110" y="80" text-anchor="middle">Chì 1A</text>`
 +`<rect x="472" y="212" width="31" height="26" rx="4" class="box"/><rect x="495" y="212" width="8" height="26" fill="currentColor"/>`
 +`<rect x="85" y="560" width="1110" height="84" rx="14" class="box"/><text x="640" y="626" text-anchor="middle">ESP32-S3-DevKitC N8R2</text>`
@@ -319,7 +319,7 @@ let parts=box(160,250,180,100,'MAX98357A',[[220,'VIN'],[290,'GND']],[[190,'BCLK'
 +`<rect x="62" y="588" width="32" height="30" rx="6" fill="#9a9a9a" stroke="currentColor"/><path d="M62 603H20V680H90" fill="none" stroke="currentColor" stroke-width="5"/><text x="98" y="685">Sạc USB-C 5V từ 2A, cấp điện cho cả mạch</text>`;
 $('wires').innerHTML=parts+WI.map((w,i)=>{const[x,y]=w[7],b=w[0].length>2?38:28;return`<g class="wg" data-i="${i}"><path class="w" stroke="${w[3]}" d="${w[6]}"/><path class="hit" d="${w[6]}"/><rect class="bd" x="${x-b/2}" y="${y-11}" width="${b}" height="22" rx="11"/><text class="bt" x="${x}" y="${y+5}">${w[0]}</text></g>`}).join('');
 let done={};try{done=JSON.parse(localStorage.getItem('bebo-wires')||'{}')}catch(e){}
-$('list').innerHTML=WI.map((w,i)=>`<li data-i="${i}"><input type="checkbox" id="ck${i}" ${done[w[0]]?'checked':''} aria-label="Đã cắm dây ${w[0]}"><span class="n">${w[0]}</span><span class="dot" style="background:${w[3]}"></span><span>${w[1]} → ${w[2]}</span></li>`).join('');
+$('list').innerHTML=WI.map((w,i)=>`<li data-i="${i}"><input type="checkbox" id="ck${i}" ${done[w[0]]?'checked':''} aria-label="Đã nối dây ${w[0]}"><span class="n">${w[0]}</span><span class="dot" style="background:${w[3]}"></span><span>${w[1]} → ${w[2]}</span></li>`).join('');
 $('steps').innerHTML=ST.map((s,i)=>`<button data-st="${i}" aria-pressed="${i===0}">${s[0]}</button>`).join('');
 const wg=[...document.querySelectorAll('.wg')],li=[...document.querySelectorAll('#list li')];let st=0,pk=-1;
 function show(){wg.forEach((g,i)=>{const s=WI[i][4];g.classList.toggle('off',st>0&&s>st);g.classList.toggle('old',st>0&&s<st);g.classList.toggle('pick',i===pk);li[i].hidden=st>0&&s!==st;li[i].classList.toggle('pick',i===pk)});$('stepText').textContent=ST[st][1];document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.st===st))}

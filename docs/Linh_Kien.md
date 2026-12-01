@@ -53,7 +53,7 @@ Số 20, ngách 1, ngõ 46 Trần Quốc Hoàn. T2–T7, 8–12h và 14–18h. Z
 
 **Không mua:** FR120N (cần nguồn từ 6V), IRF520, ESP32 thường, SHT30 chip rời, LM393, loa hộp 8Ω, LED 12V, PCT-215, nút PBS-11A (dài 40mm, chưa chắc vừa đế; chạm hột đã đủ).
 
-**Nối dây khi tự hàn:** Wago A, B, C, D trong `Bang_Noi_Day.md` là 4 điểm hàn chụm, bọc co nhiệt.
+**Cách hàn và nối dây:** xem [Bang_Noi_Day.md](Bang_Noi_Day.md).
 
 **Mua xong cho tôi:** ảnh từng module và số đo (bảng cuối file) trước khi in đế.
 
@@ -87,6 +87,6 @@ Chỉ 2 loại nhựa, in rời rồi sơn. Nên dùng PETG cho cả hai.
 | TM1637: PCB, vùng số | 42 × 24, số 31 × 14mm |
 | MAX98357A | 19 × 18mm |
 | MOSFET | 34 × 18mm |
-| Wago: dài × rộng × cao | 30 × 18,6 × 8,4mm (xếp 4 tầng) |
+| Vỏ cầu chì: dài × đường kính | Chưa có ngăn riêng; đặt chung 4 điểm hàn ở chỗ trống 30 × 18,6 × 34mm (chỗ Wago cũ) |
 | SHT30: dài × rộng mạch; đường kính cáp USB | 13 × 11mm (theo web), chỗ trong vỏ 16 × 13mm; 4,2mm |
 | Nút: đường kính thân, dài phần trong hộp | 10mm, tối đa khoảng 25mm |
