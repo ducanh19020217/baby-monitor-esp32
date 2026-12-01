@@ -1,5 +1,7 @@
 # DỰ ÁN DIY: HỆ THỐNG THEO DÕI & DỖ EM BÉ THÔNG MINH (ESP32 + CAMERA TAPO TC70)
 
+> **Bản cũ (12V, DFPlayer, MOSFET AOD4184).** Thiết kế hiện tại dùng ESP32-S3, nguồn 5V, MAX98357A. Linh kiện, sơ đồ chân và code trong tài liệu này **không còn khớp** với firmware; xem [Bang_Noi_Day.md](Bang_Noi_Day.md).
+
 Tài liệu tổng hợp toàn bộ kiến trúc hệ thống, danh sách mua sắm vật tư (BOM), sơ đồ đấu dây chi tiết, cấu hình ứng dụng (Blynk IoT, Tapo, MacroDroid), mã nguồn Arduino IDE và kế hoạch triển khai.
 
 ---
