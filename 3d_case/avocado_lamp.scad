@@ -8,6 +8,7 @@
 //   "hair" tóc cuống lá | "win" tấm che số (nhựa sáng, mỏng) | "face" mặt kem | "arm_l" "arm_r" tay | "foot_l" "foot_r" chân
 //   "check_*"  vùng giao giữa 2 chi tiết, phải rỗng
 part = "assembly";
+use <fonts/DejaVuSans-Bold.ttf>   // font có dấu tiếng Việt, dùng chung với make_stl.mjs
 
 $fn  = 96;
 wall = 1.6;      // thành thân đèn, đủ mỏng để xuyên sáng
@@ -44,8 +45,9 @@ grass_r = 4.5; grass_at = 47;
 // Đế: mặt trước phẳng để gắn màn hình số
 base_r1 = 52; base_r2 = 51; base_h = 44;
 base_wall = 2; floor_t = 2; front_y = -46;
-deck_t = 3;  lip_h = 6;  lip_t = 2;  lip_screw_z = 3;
-boss_r = 47; boss_angles = [0, 90, 188, 238, 302];   // 5 vít M2.5
+deck_t = 3;  lip_h = 6;  lip_t = 2;  lip_screw_z = 3.5;   // 2 vít M3 giữ thân vào gờ
+boss_r = 47; boss_angles = [0, 90, 188, 238, 302];   // 5 vít M3 x 10mm bắt mặt đế vào đế
+boss_hole = 3.4; boss_pilot = 2.5;                  // vít M3: lỗ xuyên, lỗ mồi (tự ăn ren); dùng cho cả 2 vít thân
 post_r = 7;  post_t = 2;  post_h = 56;              // trụ quấn 0,3m LED bản 8mm
 
 // Linh kiện: ĐO LẠI hàng thật trước khi in
@@ -63,6 +65,14 @@ mod_l = 19; mod_w = 18; mod_x = 34; mod_y = 11;  // khay MAX98357A (bên -X)
 mic_a = 206; mic_z = 30;               // lỗ mic, xa loa
 btn_a = 68;  btn_z = 17; btn_d = 10.3; // nút phụ 10mm phía sau, nằm giữa 2 hàng chân ESP32
 vent_angles = [-24, -18, -12, 12, 18, 24, 156, 162, 168, 174];
+// Chỗ chạm trên hông phải đế: dấu khắc chìm ngoài vách, miếng đồng 18 x 18mm dán vào hốc mặt trong ngay sau dấu.
+// Hốc làm vách mỏng từ 2 còn 1,2mm cho nhạy; chỗ khắc mỏng nhất còn khoảng 0,8mm.
+touch_a = 16; touch_z = 31; touch_d = 12; touch_dep = 0.4;
+pad_w = 19; pad_h = 19; pad_dep = 0.8;   // hốc dán đồng (đồng 18 x 18)
+// Chữ khắc chìm dưới đáy đế; lật đèn ra trước (mặt trước lên trên) là đọc được
+gift_lines = ["Tặng con", "Đàm Đức Bảo", "Ngủ ngon nhé", "Bố mẹ - 12/2026"];
+gift_y = [1, 14, 26, 37]; gift_size = [8, 8, 7, 5]; gift_dep = 0.6;
+// 4 chân cao su (cao từ 5mm) dán ở: [±32, -24] và [±35, 23], tránh lỗ loa, chữ và mép đế
 // Vỏ cảm biến: SHT30 nằm ngang trục, đầu Dupont dọc trục, kẹp trên cáp USB
 pod_r = 13; pod_h = 30; pod_t = 1.4;  pod_tail = 8.5; pod_lid_h = 8;
 pod_in = 7.6;                          // gờ chặn mạch SHT30 (mạch khoảng 16 x 13)
@@ -87,9 +97,9 @@ module body() {
         // lỗ hột
         translate([0, face_y - 1, pit_z]) rotate([-90, 0, 0])
             cylinder(h = wall + 2, r = pit_r + gap);
-        // 2 lỗ vít M2.5 giữ thân vào gờ của mặt đế, phía sau
+        // 2 lỗ vít M3 giữ thân vào gờ của mặt đế, phía sau
         for (a = [60, 120]) rotate([0, 0, a]) translate([20, 0, lip_screw_z])
-            rotate([0, 90, 0]) cylinder(h = 30, d = 2.8, $fn = 24);
+            rotate([0, 90, 0]) cylinder(h = 30, d = boss_hole, $fn = 24);
         // lỗ vít M2.5 giữ tóc, bắt từ trong ra
         if (use_hair) translate([0, 0, top_z]) cylinder(h = 30, d = 2.8, $fn = 24);
         // lỗ chốt tay
@@ -223,11 +233,11 @@ module deck() {
         translate([0, 0, -1]) cylinder(h = post_h + 10, r = post_r - post_t);
         translate([0, -2, deck_t + 0.5]) cube([post_r + 2, 4, 7]);   // khe luồn dây
         for (a = boss_angles) rotate([0, 0, a]) translate([boss_r, 0, -1])
-            cylinder(h = 10, d = 2.8, $fn = 24);
+            cylinder(h = 10, d = boss_hole, $fn = 24);
         for (s = [-1, 1]) translate([s*foot_screw[0], foot_screw[1], -1])
             cylinder(h = 10, d = 2.8, $fn = 24);
         for (a = [60, 120]) rotate([0, 0, a]) translate([15, 0, deck_t + lip_screw_z])
-            rotate([0, 90, 0]) cylinder(h = 30, d = 2.1, $fn = 24);
+            rotate([0, 90, 0]) cylinder(h = 30, d = boss_pilot, $fn = 24);
     }
 }
 
@@ -254,13 +264,25 @@ module base() {
         // khe thoáng hai bên
         for (a = vent_angles) rotate([0, 0, a])
             translate([45, -1, 8]) cube([12, 2, 12]);
+        // dấu chỗ chạm: vòng tròn và chấm giữa, khắc chìm
+        rotate([0, 0, touch_a]) translate([base_r1 - touch_z * (base_r1 - base_r2) / base_h - touch_dep, 0, touch_z])
+            rotate([0, 90, 0]) {
+                difference() { cylinder(h = 5, d = touch_d, $fn = 48); translate([0, 0, -1]) cylinder(h = 7, d = touch_d - 2.4, $fn = 48); }
+                cylinder(h = 5, d = 3, $fn = 24);
+            }
+        // hốc dán miếng đồng ở mặt trong, theo đúng độ cong của vách
+        touch_pad();
+        // chữ dưới đáy
+        for (i = [0 : len(gift_lines) - 1]) translate([0, gift_y[i], -1]) mirror([0, 1, 0])
+            linear_extrude(1 + gift_dep) text(gift_lines[i], size = gift_size[i], font = "DejaVu Sans:style=Bold",
+                                              halign = "center", valign = "center");
     }
     // trụ bắt vít mặt đế, gắn liền vách
     intersection() {
         cylinder(h = base_h, r1 = base_r1, r2 = base_r2);
         for (a = boss_angles) rotate([0, 0, a]) translate([boss_r, 0, 0]) difference() {
             union() { cylinder(h = base_h, r = 3.2); translate([0, -3.2, 0]) cube([6, 6.4, base_h]); }
-            translate([0, 0, base_h - 12]) cylinder(h = 13, d = 2.1, $fn = 24);
+            translate([0, 0, base_h - 12]) cylinder(h = 13, d = boss_pilot, $fn = 24);
         }
     }
     // vành giữ loa
@@ -273,6 +295,18 @@ module base() {
     translate([-mod_x, mod_y, floor_t - eps]) difference() {
         translate([-mod_l/2 - gap - 1, -mod_w/2 - gap - 1, 0]) cube([mod_l + 2*gap + 2, mod_w + 2*gap + 2, 2]);
         translate([-mod_l/2 - gap, -mod_w/2 - gap, -1]) cube([mod_l + 2*gap, mod_w + 2*gap, 10]);
+    }
+}
+
+module touch_pad() {
+    half = pad_w / 2 / (base_r1 - base_wall) * 180 / PI;
+    z0 = touch_z - pad_h / 2;
+    k = (base_r1 - base_r2) / base_h;   // vách hơi côn
+    intersection() {
+        translate([0, 0, z0]) cylinder(h = pad_h, r1 = base_r1 - base_wall - (z0 - floor_t) * k + pad_dep,
+                                      r2 = base_r1 - base_wall - (z0 + pad_h - floor_t) * k + pad_dep, $fn = 360);
+        rotate([0, 0, touch_a - half]) translate([0, 0, z0 - 1]) cube([100, 100, pad_h + 2]);
+        rotate([0, 0, touch_a + half - 90]) translate([0, 0, z0 - 1]) cube([100, 100, pad_h + 2]);
     }
 }
 

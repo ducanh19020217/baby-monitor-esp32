@@ -41,15 +41,17 @@ td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 <div class="g">
 <div class="v" id="v" role="img" aria-label="Mô hình 3D đèn bé bơ, kéo để xoay"><div id="err" hidden></div></div>
 <div class="s">
-<div class="r"><button id="bTap">Chạm hột</button><button id="bNight" aria-pressed="true">Ban đêm</button><button id="bSpin" aria-pressed="false">Tự xoay</button></div>
-<div class="r"><button data-v="0">Trước</button><button data-v="0.7">Nghiêng</button><button data-v="1.5708">Bên</button><button data-v="3.1416">Sau</button></div>
+<div class="r"><button id="bTap">Chạm đế</button><button id="bNight" aria-pressed="true">Ban đêm</button><button id="bSpin" aria-pressed="false">Tự xoay</button><button id="bCu" aria-pressed="false">Băng đồng chạm</button></div>
+<div class="r"><button data-v="0">Trước</button><button data-v="0.7">Nghiêng</button><button data-v="1.5708">Bên</button><button data-v="3.1416">Sau</button><button id="bBot" aria-pressed="false">Đáy đế</button></div>
 <label for="rL">Độ sáng<input id="rL" type="range" min="1" max="100" value="30"><output id="oL">30%</output></label>
 <label for="rT">Nhiệt độ<input id="rT" type="range" min="16" max="36" step="0.5" value="27.5"><output id="oT"></output></label>
 <label for="rH">Độ ẩm<input id="rH" type="range" min="20" max="95" value="65"><output id="oH">65%</output></label>
 <label for="rX">Tháo rời<input id="rX" type="range" min="0" max="100" value="0"><output id="oX">0%</output></label>
 <div class="r"><button id="bDisp" aria-pressed="false">Luôn hiện số</button></div>
 <table><tr><td>Ngang × cao</td><td>104 × 139 mm</td></tr><tr><td>Sâu (đế phẳng phía trước)</td><td>98 mm</td></tr><tr><td>Riêng thân bé bơ</td><td>73 × 92 mm</td></tr><tr><td>Cửa sổ số</td><td>32 × 16 mm</td></tr></table>
-<p>Kéo để xoay, bấm vào hột hoặc nút. Số hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt. Cảm biến nhiệt độ nằm trong hột bơ con kẹp trên dây nguồn phía sau. Màu và độ sáng chỉ để hình dung; kích thước module bên trong là giả định.</p>
+<p>Kéo để xoay, bấm vào dấu tròn ở hông phải đế hoặc nút. Số hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt. Cảm biến nhiệt độ nằm trong hột bơ con kẹp trên dây nguồn phía sau. Màu và độ sáng chỉ để hình dung; kích thước module bên trong là giả định.</p>
+<p id="pBot" hidden>Lời chúc khắc chìm 0,6mm dưới đáy đế, lật đèn lên là đọc được. Phía trên chữ là lưới loa 16 lỗ, 4 chân cao su dán ở chỗ không đè chữ và lỗ loa.</p>
+<p id="pCu" hidden>Chỗ chạm là dấu khắc chìm (vòng tròn có chấm) ở hông phải đế. Miếng băng đồng 18 × 18mm dán vào hốc lõm ở mặt trong vách đế, ngay sau dấu (vách ở hốc mỏng 1,2mm cho nhạy); đế đục nên không lộ. Dây 22 hàn vào góc miếng đồng trước khi dán, vòng qua trên ESP32 tới GPIO 1.</p>
 </div>
 </div>
 </main>
@@ -111,6 +113,15 @@ const ext=(p,s,h,z,m)=>{const k=add(p,new T.ExtrudeGeometry(s,{depth:h,bevelEnab
 const ring=flat(R1,fF),ih=flat(R1-2,fF+2);ring.holes.push(ih);
 const wall=ext(G.base,ring,baseH,0,mBase);ext(G.base,flat(R1-.1,fF+.1),2,0,mBase);
 ext(G.deck,flat(R2+.6,fF),deckT,0,mDeck);
+// chỗ chạm: dấu khắc ở hông phải đế, miếng đồng 18x18 dán mặt trong vách, dây 22 tới GPIO 1
+const tA=16,tZ0=31,mCu=mat('#d9893f',{metalness:.5,roughness:.35,side:T.DoubleSide,emissive:new T.Color('#8a4a1c'),emissiveIntensity:.6}),mW=mat('#2f6fd1'),mMark=mat('#3e2716',{roughness:.9});
+const nrm=a=>new T.Vector3(Math.cos(a*Math.PI/180),0,-Math.sin(a*Math.PI/180));
+const cu=new T.Group();cu.visible=false;G.base.add(cu);
+{const w=18/49.8;add(cu,new T.CylinderGeometry(50.1,50.1,18,24,1,true,(tA+90)*Math.PI/180-w/2,w),mCu).position.y=tZ0}
+const mark=[];{const p=V(52.05*Math.cos(tA*Math.PI/180),52.05*Math.sin(tA*Math.PI/180),tZ0),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),nrm(tA));
+ [new T.TorusGeometry(5.4,.6,8,48),new T.CircleGeometry(1.5,24)].forEach(g=>{const m=add(G.base,g,mMark);m.position.copy(p);m.quaternion.copy(q);mark.push(m)})}
+{const a=10*Math.PI/180,wire=add(cu,new T.TubeGeometry(new T.CatmullRomCurve3([V(49.3*Math.cos(a),49.3*Math.sin(a),23.5),V(44,6,30),V(38,2,37),V(30,0,37),V(26,-4,31)]),60,.6,8),mW)}
+
 for(let d=-24;d<=204;d+=12){if([0,60,90,120,188].some(g=>Math.abs(d-g)<=8.5))continue;const k=add(G.deck,new T.SphereGeometry(4.5-(Math.abs(d)%24===0?0:.9),28,20,0,2*Math.PI,0,Math.PI*.62),mDeck),t=d*Math.PI/180;k.position.copy(V(47*Math.cos(t),47*Math.sin(t),2))}
 const post=add(G.deck,new T.CylinderGeometry(7,7,56,32),mat('#efe6c8'));post.position.y=deckT+28;
 const mLed=mat('#ffd98a');for(let i=0;i<6;i++){const k=add(G.deck,new T.TorusGeometry(7.6,1.6,8,40),mLed);k.rotation.x=Math.PI/2+.1;k.position.y=deckT+8+i*8.8}
@@ -129,18 +140,30 @@ const mic=add(G.base,new T.CylinderGeometry(1.1,1.1,1,18),mk);mic.position.copy(
 for(const s of[0])for(const d of[-24,-18,-12,12,18,24,156,162,168,174]){const k=add(G.base,new T.BoxGeometry(1,12,2),mk);k.position.copy(at(s+d,R1-.1,14));k.rotation.y=(s+d)*Math.PI/180}
 const bt=add(G.base,new T.CylinderGeometry(5,5,5,28),mat('#c9472f'));bt.position.copy(at(68,R1+1,17));bt.rotation.order='YXZ';bt.rotation.set(0,68*Math.PI/180,Math.PI/2);
 const usb=add(G.base,new T.BoxGeometry(12,26,8),mk);usb.position.copy(V(32.7,35.7,18));add(G.base,new T.BoxGeometry(13,5,8),mk).position.copy(V(32.7,36,35.5));
+const c0=G.base.children.length; // dây nguồn, dây cảm biến và hột bơ: ẩn khi lật xem đáy
 const tube=(pts,r,m)=>add(G.base,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),60,r,10),m);
 tube([[32.7,34,11],[32.7,58,11],[32,80,4],[30,120,2],[30,160,2],[31,186,2]],2,mat('#e9e9e4'));
 tube([[32.7,34,35],[32.7,52,34],[33,62,18],[34,84,6],[37,122,9]],1.6,mat('#e9e9e4'));
 function at2(d,R,z){const t=d*Math.PI/180;return[R*Math.cos(t),R*Math.sin(t),z]}
 const mSeed=mat('#9a6233',{roughness:.45});const pc=add(G.base,new T.CylinderGeometry(8.5,13,18,40),mSeed);pc.rotation.x=Math.PI/2;pc.position.copy(V(40,131,9.5));const pm=add(G.base,new T.CylinderGeometry(13,13,12,40),mSeed);pm.rotation.x=Math.PI/2;pm.position.copy(V(40,146,9.5));const pl=add(G.base,new T.SphereGeometry(13,36,24),mSeed);pl.scale.set(1,1,8/13);pl.position.copy(V(40,152,9.5));for(const x of[-6,-2,2,6]){const k=add(G.base,new T.BoxGeometry(2,14,1.2),mk);k.position.copy(V(40+x,159.2,9.5))}
+const cord=G.base.children.slice(c0);
 // linh kiện bên trong
 const label=t=>{const c=document.createElement('canvas');c.width=320;c.height=72;const k=c.getContext('2d');k.fillStyle='rgba(255,253,240,.95)';k.fillRect(0,0,320,72);k.fillStyle='#22331a';k.font='600 40px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(t,160,38);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(24,5.4,1);return s};
 const labs=[];
-[['Loa 28',[-27,1,-33,-5,2,12],'#444'],['Số LED',[-21,21,-37,-35.4,17,41],'#2255aa'],['ESP32-S3',[29.5,31.1,-30.5,33,4,32],'#222f66'],['MAX98357A',[-43.5,-24.5,2,20,2,16],'#1c5f99'],['MOSFET',[-23,11,3.2,21.2,2,16],'#9a2f2f'],['Điểm hàn',[-26,4,22,40.7,2,36],'#e8e4dc'],['Mic',[-46,-35,-25,-15,24,36],'#2c7a4b']].forEach(([n,d,c])=>{const m=add(G.inn,new T.BoxGeometry(d[1]-d[0],d[5]-d[4],d[3]-d[2]),mat(c));m.position.copy(V((d[0]+d[1])/2,(d[2]+d[3])/2,(d[4]+d[5])/2));const s=label(n);s.position.copy(m.position);s.position.x*=1.6;s.position.z*=1.6;s.position.y=n==="Loa 28"?-4:n==="Điểm hàn"?40:m.position.y;G.inn.add(s);labs.push(s)});
+const cuLab=label('Miếng đồng');cuLab.position.copy(V(72,24,40));cuLab.visible=false;G.base.add(cuLab);
+const wLab=label('Dây 22 → GPIO 1');wLab.position.copy(V(30,-8,46));wLab.visible=false;G.base.add(wLab);
+[['Loa 40',[-33,7,-39,1,2,12],'#444'],['Số LED',[-21,21,-37,-35.4,17,41],'#2255aa'],['ESP32-S3',[29.5,31.1,-30.5,33,4,32],'#222f66'],['MAX98357A',[-43.5,-24.5,2,20,2,16],'#1c5f99'],['MOSFET',[-23,11,3.2,21.2,2,16],'#9a2f2f'],['Điểm hàn',[-26,4,22,40.7,2,36],'#e8e4dc'],['Mic',[-46,-35,-25,-15,24,36],'#2c7a4b']].forEach(([n,d,c])=>{const m=add(G.inn,new T.BoxGeometry(d[1]-d[0],d[5]-d[4],d[3]-d[2]),mat(c));m.position.copy(V((d[0]+d[1])/2,(d[2]+d[3])/2,(d[4]+d[5])/2));const s=label(n);s.position.copy(m.position);s.position.x*=1.6;s.position.z*=1.6;s.position.y=n==="Loa 40"?-4:n==="Điểm hàn"?40:m.position.y;G.inn.add(s);labs.push(s)});
 // phòng
 const mTab=mat('#a98658',{roughness:.85}),tab=add(sc,new T.CylinderGeometry(190,190,6,80),mTab);tab.position.y=-8.2;
-[[28,28],[-28,28],[28,-24],[-28,-24]].forEach(([x,y])=>{const m=add(G.base,new T.CylinderGeometry(4,4,5,20),mk);m.position.copy(V(x,y,-2.5))});
+[[35,23],[-35,23],[32,-24],[-32,-24]].forEach(([x,y])=>{const m=add(G.base,new T.CylinderGeometry(4,4,5,20),mk);m.position.copy(V(x,y,-2.5))});
+// lời chúc khắc dưới đáy và lưới loa (vị trí, cỡ chữ chép từ gift_* và spk_pos trong scad)
+{const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),k=1024/110,P=(x,y)=>[(x+55)*k,(y+55)*k];g.fillStyle='#2a170b';
+ [[0,0]].concat(...[5,10].map(r=>Array.from({length:r},(_,i)=>[r*Math.cos(i*2*Math.PI/r),r*Math.sin(i*2*Math.PI/r)]))).forEach(([x,y])=>{g.beginPath();g.arc(...P(-13+x,-19+y),1.25*k,0,7);g.fill()});
+ g.textAlign='center';g.textBaseline='middle';
+ [['Tặng con',1,8],['Đàm Đức Bảo',14,8],['Ngủ ngon nhé',26,7],['Bố mẹ - 12/2026',37,5]].forEach(([t,y,z])=>{g.font='bold '+Math.round(z*1.0*k)+'px "DejaVu Sans","Be Vietnam Pro",sans-serif';g.fillText(t,...P(0,y))});
+ const tb=new T.CanvasTexture(c);tb.encoding=T.sRGBEncoding;tb.anisotropy=8;
+ const m=new T.Mesh(new T.PlaneGeometry(110,110),new T.MeshStandardMaterial({map:tb,transparent:true,roughness:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+ m.rotation.x=Math.PI/2;m.position.y=-.05;G.base.add(m)}
 const wallB=new T.Mesh(new T.PlaneGeometry(1600,1000),mat('#c9c9a8',{roughness:1}));wallB.position.set(0,200,-260);wallB.receiveShadow=true;sc.add(wallB);
 const hemi=new T.HemisphereLight(0xffffff,0x8a7a5a,1),sun=new T.DirectionalLight(0xfff2dc,1);sun.position.set(-140,220,200);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-160,right:160,top:200,bottom:-80,far:700});sc.add(hemi,sun);
 const glow=new T.PointLight(0xffa64d,0,700,1.6);glow.position.set(0,110,70);sc.add(glow);
@@ -158,13 +181,19 @@ const press=(id,v)=>$(id).setAttribute('aria-pressed',v?'true':'false');
 $('bTap').onclick=tap;
 $('bNight').onclick=()=>{night=!night;press('bNight',night)};
 $('bSpin').onclick=()=>{spin=!spin;press('bSpin',spin)};
+let bot=false,fl=0;const flip=v=>{bot=v;press('bBot',v);$('pBot').hidden=!v;if(v){if(xr)see(false);yaw=0;spin=false;press('bSpin',false);$('rX').value=0;night=false;press('bNight',false)}};
+$('bBot').onclick=()=>flip(!bot);
+let xr=false;const see=v=>{if(v&&bot)flip(false);xr=v;press('bCu',v);$('pCu').hidden=!v;cu.visible=cuLab.visible=wLab.visible=v;
+ [[mBase,.22]].forEach(([m,o])=>{m.transparent=v;m.opacity=v?o:1;m.depthWrite=!v;m.needsUpdate=true});
+ if(v){yaw=-1.5;pitch=.12;spin=false;press('bSpin',false);$('rX').value=0}};
+$('bCu').onclick=()=>see(!xr);
 $('bDisp').onclick=()=>press('bDisp',$('bDisp').getAttribute('aria-pressed')!=='true');
-document.querySelectorAll('[data-v]').forEach(k=>k.onclick=()=>{yaw=-(+k.dataset.v);spin=false;press('bSpin',false)});
+document.querySelectorAll('[data-v]').forEach(k=>k.onclick=()=>{flip(false);yaw=-(+k.dataset.v);spin=false;press('bSpin',false)});
 let drag=null;const el=rn.domElement;
 el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};el.setPointerCapture(e.pointerId)});
 el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);yaw+=dx*.01;pitch=Math.max(-.05,Math.min(1.1,pitch+dy*.006));drag.x=e.clientX;drag.y=e.clientY});
 const ray=new T.Raycaster();
-el.addEventListener('pointerup',e=>{if(drag&&drag.m<8){const q=el.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cam);const h=ray.intersectObjects(G.body.children);if(h.length&&h[0].object===pit)tap()}drag=null});
+el.addEventListener('pointerup',e=>{if(drag&&drag.m<8){const q=el.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cam);const h=ray.intersectObjects(G.base.children);if(h.length&&mark.includes(h[0].object))tap()}drag=null});
 el.addEventListener('pointercancel',()=>drag=null);
 let W=0,Hh=0;
 const size=()=>{W=host.clientWidth;Hh=host.clientHeight;rn.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()};
@@ -175,18 +204,18 @@ function frame(){
 const L=+$('rL').value;$('oL').textContent=L+'%';$('oT').textContent=(+$('rT').value).toFixed(1).replace('.',',')+'°C';$('oH').textContent=$('rH').value+'%';
 const X=+$('rX').value/100;$('oX').textContent=Math.round(X*100)+'%';
 lv+=((on?Math.pow(L/100,.6):0)-lv)*.08;if(spin)yaw+=.008;
-root.rotation.y=yaw;
+fl+=((bot?1:0)-fl)*.1;root.rotation.y=yaw;root.rotation.x=-fl*Math.PI/2;tab.visible=fl<.05;cord.forEach(m=>m.visible=fl<.05);
 G.inn.position.y=X*52;G.deck.position.y=baseH+X*100;G.body.position.y=baseH+deckT+X*165;
-labs.forEach(s=>{s.visible=X>.35});G.inn.visible=X>.02;
+labs.forEach(s=>{s.visible=X>.35});G.inn.visible=X>.02||xr;
 mBody.emissive.copy(eG);mBody.emissiveIntensity=lv*(night?.55:.3);mFace.emissive.copy(eF);mFace.emissiveIntensity=lv*(night?.75:.3);mPit.emissive.copy(eP);mPit.emissiveIntensity=lv*(night?1.1:.7);mLed.emissive.copy(eF);mLed.emissiveIntensity=lv*1.2;mCheek.emissive.copy(C('#e08060'));mCheek.emissiveIntensity=lv*.4;
 glow.intensity=night?lv*.45:lv*.2;glow2.intensity=night?lv*.22:0;
 hemi.intensity=night?.1:.85;sun.intensity=night?.12:1.1;hemi.color.set(night?0x8fa4ff:0xffffff);sun.color.set(night?0x8fa4ff:0xfff2dc);
 sc.background=C(night?'#10162b':'#dfe3c4');
 reading();
-const bk=Math.max(0,-Math.cos(yaw)),cy=66+X*82-bk*16,dist=(380+X*330+bk*150)*Math.max(1,.95/cam.aspect);cam.position.set(0,cy+Math.sin(pitch)*dist,Math.cos(pitch)*dist);cam.lookAt(0,cy,0);
+const bk=Math.max(0,-Math.cos(yaw)),cy=66+X*82-bk*16,dist=(380+X*330+bk*150)*Math.max(1,.95/cam.aspect);const bd=300*Math.max(1,.95/cam.aspect),ty=cy*(1-fl);cam.position.set(0,(cy+Math.sin(pitch)*dist)*(1-fl),Math.cos(pitch)*dist*(1-fl)+bd*fl);cam.lookAt(0,ty,0);
 rn.render(sc,cam);requestAnimationFrame(frame)}
 until=performance.now()+10000;
-if(location.hash==='#sau')yaw=-2.6;if(location.hash==='#roi')$('rX').value=100;if(location.hash==='#ngay'){night=false;press('bNight',false);on=false}
+if(location.hash==='#sau')yaw=-2.6;if(location.hash==='#roi')$('rX').value=100;if(location.hash==='#ngay'){night=false;press('bNight',false);on=false}if(location.hash==='#day'){flip(true);fl=1}if(location.hash==='#dong'){night=false;press('bNight',false);see(true)}
 frame();
 }catch(e){fail('Trình duyệt không hiển thị được mô hình 3D. Hãy thử Chrome hoặc bật tăng tốc đồ họa.');console.error(e)}
 }

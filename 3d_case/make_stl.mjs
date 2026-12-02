@@ -1,5 +1,5 @@
 // Dựng STL từ thông số trong avocado_lamp.scad bằng thư viện Manifold, kèm kiểm tra lưới và va chạm.
-// Cài: npm i manifold-3d@3.0.1   Chạy: node make_stl.mjs
+// Cài: npm i manifold-3d@3.0.1 opentype.js@1.3.4   Chạy: node make_stl.mjs
 // Hình dạng chép theo các module trong file .scad; sửa hình ở một bên thì phải sửa cả bên kia.
 import fs from 'fs';
 import path from 'path';
@@ -8,6 +8,7 @@ import {pathToFileURL, fileURLToPath} from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const req = createRequire(path.join(process.env.MANIFOLD_DIR || here, 'x.js'));
 const Module = (await import(pathToFileURL(req.resolve('manifold-3d')).href)).default;
+const opentype = req('opentype.js');
 const wasm = await Module(); wasm.setup();
 const {Manifold: M, CrossSection: X} = wasm;
 
@@ -22,8 +23,8 @@ const P = Object.fromEntries(names.map((n, i) => [n, vals[i]]));
 const {wall, gap, eps, big_r, big_z, top_r, top_z, face_y, pit_r, pit_h, pit_z, pit_lip, pit_t, pit_lip_t, face_t, face_in, feat_t,
   eye_x, eye_z, eye_r, eye_w, nose_z, nose_d, mouth_z, mouth_r, mouth_w, arm_r, hand_r, shoulder, elbow, hand, peg_d, foot_pos, foot_size,
   foot_screw, use_hair, lash_w, cheek_x, cheek_z, cheek_r, leaf, grass_r, grass_at, base_r1, base_r2, base_h, base_wall, floor_t, front_y,
-  deck_t, lip_h, lip_t, lip_screw_z, boss_r, boss_angles, post_r, post_t, post_h, spk_d, spk_pos, ring_d, ring_h, pod_r, pod_h, pod_t, pod_tail, pod_lid_h, pod_in, cable_d, sht_z, sht_w, sht_h, esp_l, esp_w, esp_t, esp_x, esp_comp, vent_angles, grass_skip, esp_back, esp_lift, usb_w, usb_h,
-  usb_z, disp_z, win_w, win_hh, win_t, mod_l, mod_w, mod_x, mod_y, mic_a, mic_z, btn_a, btn_z, btn_d} = P;
+  deck_t, lip_h, lip_t, lip_screw_z, boss_r, boss_angles, boss_hole, boss_pilot, post_r, post_t, post_h, spk_d, spk_pos, ring_d, ring_h, pod_r, pod_h, pod_t, pod_tail, pod_lid_h, pod_in, cable_d, sht_z, sht_w, sht_h, esp_l, esp_w, esp_t, esp_x, esp_comp, vent_angles, grass_skip, esp_back, esp_lift, usb_w, usb_h,
+  usb_z, touch_a, touch_z, touch_d, touch_dep, pad_w, pad_h, pad_dep, gift_lines, gift_y, gift_size, gift_dep, disp_z, win_w, win_hh, win_t, mod_l, mod_w, mod_x, mod_y, mic_a, mic_z, btn_a, btn_z, btn_d} = P;
 
 // ---- công cụ ----
 const F = 96, rad = a => a * Math.PI / 180;
@@ -43,7 +44,7 @@ const EGG = egg(), INN = egg(wall);
 function body() {
   let m = EGG.subtract(T(INN, 0, 0, -eps));
   m = m.subtract(T(cyl(wall + 2, pit_r + gap).rotate([-90, 0, 0]), 0, face_y - 1, pit_z));
-  for (const a of [60, 120]) m = m.subtract(Rz(T(xcyl(30, 2.8), 20, 0, lip_screw_z), a));
+  for (const a of [60, 120]) m = m.subtract(Rz(T(xcyl(30, boss_hole), 20, 0, lip_screw_z), a));
   if (use_hair) m = m.subtract(T(cyl(30, 1.4, 1.4, 24), 0, 0, top_z));
   for (const s of [-1, 1]) m = m.subtract(T(cyl(30, (peg_d + gap) / 2, (peg_d + gap) / 2, 32).rotate([0, s * 90, 0]), s * 20, shoulder[1], shoulder[2]));
   return m;
@@ -108,9 +109,9 @@ function deck() {
   parts.push(T(lip2d(gap).subtract(lip2d(gap + lip_t)).extrude(lip_h), 0, 0, deck_t - eps));
   parts.push(T(cyl(post_h, post_r), 0, 0, deck_t - eps));
   const cut = [T(cyl(post_h + 10, post_r - post_t), 0, 0, -1), T(box([post_r + 2, 4, 7]), 0, -2, deck_t + 0.5)];
-  for (const a of boss_angles) cut.push(Rz(T(cyl(10, 1.4, 1.4, 24), boss_r, 0, -1), a));
+  for (const a of boss_angles) cut.push(Rz(T(cyl(10, boss_hole / 2, boss_hole / 2, 24), boss_r, 0, -1), a));
   for (const s of [-1, 1]) cut.push(T(cyl(10, 1.4, 1.4, 24), s * foot_screw[0], foot_screw[1], -1));
-  for (const a of [60, 120]) cut.push(Rz(T(xcyl(30, 2.1), 15, 0, deck_t + lip_screw_z), a));
+  for (const a of [60, 120]) cut.push(Rz(T(xcyl(30, boss_pilot), 15, 0, deck_t + lip_screw_z), a));
   return U(parts).subtract(U(cut));
 }
 function base() {
@@ -124,9 +125,19 @@ function base() {
   cut.push(T(box([sht_w, 22, sht_h]), esp_x + esp_t + 1.6 - sht_w / 2, esp_back, sht_z));
   cut.push(Rz(T(xcyl(14, btn_d, 32), 43, 0, btn_z), btn_a), Rz(T(xcyl(14, 2.2, 20), 43, 0, mic_z), mic_a));
   for (const a of vent_angles) cut.push(Rz(T(box([12, 2, 12]), 45, -1, 8), a));
+  { const r = base_r1 - touch_z * (base_r1 - base_r2) / base_h - touch_dep;   // dấu chỗ chạm
+    const mark = U([xcyl(5, touch_d, 48).subtract(T(xcyl(7, touch_d - 2.4, 48), -1, 0, 0)), xcyl(5, 3)]);
+    cut.push(Rz(T(mark, r, 0, touch_z), touch_a));
+    // hốc dán miếng đồng ở mặt trong
+    const half = pad_w / 2 / (base_r1 - base_wall) * 180 / Math.PI, z0 = touch_z - pad_h / 2;
+    const ri = z => base_r1 - base_wall - (z - floor_t) * (base_r1 - base_r2) / base_h;
+    const shell = T(cyl(pad_h, ri(z0) + pad_dep, ri(z0 + pad_h) + pad_dep, 360), 0, 0, z0);
+    const w1 = Rz(T(box([100, 100, pad_h + 2]), 0, 0, z0 - 1), touch_a - half), w2 = Rz(T(box([100, 100, pad_h + 2]), 0, 0, z0 - 1), touch_a + half - 90);
+    cut.push(shell.intersect(w1).intersect(w2)); }
+  gift_lines.forEach((t, i) => cut.push(T(textSection(t, gift_size[i]).extrude(1 + gift_dep), 0, gift_y[i], -1)));   // chữ dưới đáy
   m = m.subtract(U(cut));
   for (const a of boss_angles) {
-    const b = U([cyl(base_h, 3.2), T(box([6, 6.4, base_h]), 0, -3.2, 0)]).subtract(T(cyl(13, 1.05, 1.05, 24), 0, 0, base_h - 12));
+    const b = U([cyl(base_h, 3.2), T(box([6, 6.4, base_h]), 0, -3.2, 0)]).subtract(T(cyl(13, boss_pilot / 2, boss_pilot / 2, 24), 0, 0, base_h - 12));
     m = m.add(Rz(T(b, boss_r, 0, 0), a).intersect(outer));
   }
   m = m.add(T(cyl(4, spk_d / 2 + gap + 1.5).subtract(T(cyl(10, spk_d / 2 + gap), 0, 0, -1)), spk_pos[0], spk_pos[1], floor_t - eps));
@@ -134,6 +145,26 @@ function base() {
   const tray = T(box([mod_l + 2 * gap + 2, mod_w + 2 * gap + 2, 2]), -mod_l / 2 - gap - 1, -mod_w / 2 - gap - 1, 0)
     .subtract(T(box([mod_l + 2 * gap, mod_w + 2 * gap, 10]), -mod_l / 2 - gap, -mod_w / 2 - gap, -1));
   return m.add(T(tray, -mod_x, mod_y, floor_t - eps));
+}
+// Chữ thành CrossSection, căn giữa theo khung bao như text(halign/valign="center") của OpenSCAD.
+// Toạ độ path của font có trục y hướng xuống, nên chữ "đứng" theo hướng -Y như mirror([0,1,0]) bên .scad.
+let font = null;
+function textSection(str, size) {
+  font ??= opentype.parse(fs.readFileSync(path.join(here, 'fonts', 'DejaVuSans-Bold.ttf')).buffer);
+  const polys = [];
+  let cur = null, px = 0, py = 0;
+  for (const c of font.getPath(str, 0, 0, size).commands) {
+    if (c.type === 'M') { cur = [[c.x, c.y]]; polys.push(cur); }
+    else if (c.type === 'L') cur.push([c.x, c.y]);
+    else if (c.type === 'Q') for (let k = 1; k <= 6; k++) { const t = k / 6, u = 1 - t;
+      cur.push([u * u * px + 2 * u * t * c.x1 + t * t * c.x, u * u * py + 2 * u * t * c.y1 + t * t * c.y]); }
+    else if (c.type === 'C') for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t;
+      cur.push([u ** 3 * px + 3 * u * u * t * c.x1 + 3 * u * t * t * c.x2 + t ** 3 * c.x, u ** 3 * py + 3 * u * u * t * c.y1 + 3 * u * t * t * c.y2 + t ** 3 * c.y]); }
+    if (c.type !== 'Z') { px = c.x; py = c.y; }
+  }
+  const xs = polys.flat().map(p => p[0]), ys = polys.flat().map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  return new X(polys.map(p => p.map(([x, y]) => [x - cx, y - cy])), 'NonZero');
 }
 function espHolder() {
   const y0 = esp_back - esp_l, p = [

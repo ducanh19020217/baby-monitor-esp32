@@ -26,7 +26,7 @@ Số 20, ngách 1, ngõ 46 Trần Quốc Hoàn. T2–T7, 8–12h và 14–18h. Z
 | ☐ | [Mỡ hàn 30g](https://lkcg.vn/mo-han-mmjh-lo-30g) | 1 | 10.000 | Giúp thiếc bám. Không dùng gần lỗ mic |
 | ☐ | [Dây hút thiếc](https://lkcg.vn/day-hut-thiec-cp-2015-dai-1-5m-loai-tot) | 1 | 10.000 | Sửa mối hàn dính nhau |
 | ☐ | [Bọt biển lau mũi hàn](https://lkcg.vn/bot-bien-ve-sinh-mui-han-35x50mm) | 1 | 2.000 | Làm sạch mũi hàn |
-| ☐ | [Bộ tua vít 32 chi tiết](https://lkcg.vn/bo-tua-vit-da-nang-32-chi-tiet-sua-chua-laptop-dien-thoai-may-tinh) | 1 | 24.000 | Siết cọc vít nhỏ và vít M2.5 |
+| ☐ | [Bộ tua vít 32 chi tiết](https://lkcg.vn/bo-tua-vit-da-nang-32-chi-tiet-sua-chua-laptop-dien-thoai-may-tinh) | 1 | 24.000 | Siết cọc vít nhỏ và vít M3 |
 | ☐ | [Đồng hồ vạn năng YX360-TRn](https://lkcg.vn/dong-ho-van-nang-vom-samwa-yx360-trn) | 1 | 75.000 | Kim; đo 5V, 3,3V và chập mạch. Hỏi kèm pin và que đo. Mượn được thì bỏ |
 | | **Cộng** | | **530.000** | |
 
@@ -42,10 +42,10 @@ Số 20, ngách 1, ngõ 46 Trần Quốc Hoàn. T2–T7, 8–12h và 14–18h. Z
 |:-:|---|:-:|--:|---|
 | ☐ | Loa tròn 28mm | 1 | 22.000 | **4Ω 2–3W**, dày không quá 12mm. Không lấy loa hộp chữ nhật |
 | ☐ | Dây LED COB | 0,5–1m | 40.000 | **5V**, vàng ấm 3000K, bản 8mm trở xuống. Không lấy 12V, 220V, loại đổi màu |
-| ☐ | Vít M2.5 | 9 | 5.000 | 5 con 10mm, 4 con 8mm |
-| ☐ | Giấy bạc dán keo hoặc băng đồng | 1 | 10.000 | Vòng chạm trong hột; kim loại nguyên chất, không phải nilon bạc |
+| ☐ | Vít M3 dài 10mm (gói) | 5–7 | 17.000 | Ren máy, đầu dù hoặc lục giác đầu trụ, tự ăn ren vào lỗ mồi 2,5mm. 5 con bắt mặt đế vào đế (mở ra để lấy bo mạch tái sử dụng). 2 con giữ thân vào gờ mặt đế: không bắt buộc, có thể dán keo nến. Tóc và chân dán keo 502 |
+| ☐ | Băng keo đồng (hoặc giấy bạc dán keo) | 1 | 10.000 | Miếng chạm 18 × 18mm dán trong vách đế, sau dấu khắc. Bản 10–20mm, dày khoảng 0,05mm; giấy bạc phải là kim loại thật, không phải nilon bạc |
 | ☐ | Ống lưới bọc dây 6–8mm | 0,5m | 10.000 | Bọc chung cáp USB và dây cảm biến |
-| ☐ | Keo, băng keo 2 mặt, 4 chân cao su | 1 bộ | 20.000 | Chân cao su cao từ 5mm để loa thoát âm |
+| ☐ | Keo 502, keo nến, băng keo 2 mặt, 4 chân cao su | 1 bộ | 20.000 | Keo 502 dán tóc và 2 chân; keo nến chấm 3–4 điểm giữ thân đèn vào gờ nếu không dùng 2 vít thân (hơ nóng là gỡ được). Chân cao su cao từ 5mm để loa thoát âm; dán ở 4 chỗ không đè lỗ loa và chữ: 2 chân trước hai bên lỗ loa, 2 chân sau hai bên dòng "Ngủ ngon nhé" |
 
 **Tổng khoảng 655.000đ**, đã gồm bộ hàn, tua vít, đồng hồ, chưa gồm in 3D.
 
@@ -72,7 +72,7 @@ Chỉ 2 loại nhựa, in rời rồi sơn. Nên dùng PETG cho cả hai.
 | `arm_l`, `arm_r` | 1 + 1 | Đục | Xanh lá, cần support |
 | `foot_l`, `foot_r` | 1 + 1 | Đục | Xanh lá, mặt phẳng xuống bàn |
 | `deck.stl` | 1 | Đục | Xanh lá, trụ hướng lên |
-| `base.stl` | 1 | Đục | Nâu, đáy xuống bàn, cửa sổ và lỗ có thể cần support |
+| `base.stl` | 1 | Đục | Nâu, đáy xuống bàn, cửa sổ và lỗ có thể cần support. Dưới đáy có chữ khắc chìm "Tặng con / Đàm Đức Bảo / Ngủ ngon nhé / Bố mẹ - 12/2026" (sâu 0,6mm): bàn in phẳng, sạch để lớp đầu ra nét dấu; muốn nổi chữ thì quét sơn màu khác vào rãnh rồi lau mặt. Hông phải có dấu chạm khắc nông và hốc dán đồng phía trong |
 | `pod`, `pod_lid` | 1 + 1 | Đục | Nâu; `pod` miệng xuống bàn, nắp cần support bên trong |
 | `ring.stl` | 1 | Đục | Không sơn. Vòng đệm loa 28mm; bỏ ra khi lắp loa 40mm |
 

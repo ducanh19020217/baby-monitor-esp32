@@ -459,7 +459,7 @@ bool readTouch(uint32_t now) {
 
 DisplayLogic disp;
 
-// Dùng chung cho hột và nút phụ; gọi khi đã giữ Lock. Giữ nút phụ chỉ để xem số.
+// Dùng chung cho chỗ chạm trên đế và nút phụ; gọi khi đã giữ Lock. Giữ nút phụ chỉ để xem số.
 void onGesture(Gesture g, uint32_t now) {
   if (g == G_NONE) return;
   disp.show(now);
@@ -610,7 +610,7 @@ void setup() {
     xTaskCreatePinnedToCore(micTask, "mic", 6144, nullptr, 2, nullptr, 1);
   else { Serial.println("Loi mic"); ctl.onMic(false); }
 
-  delay(300);                       // hiệu chuẩn chạm: không đặt tay lên hột lúc cấp điện
+  delay(300);                       // hiệu chuẩn chạm: không đặt tay lên dấu chạm trên đế lúc cấp điện
   for (int i = 0; i < 50; i++) { touchBase += touchRead(PIN_TOUCH) / 50.0f; delay(10); }
   if (touchBase < 1) touchBase = 1;
 

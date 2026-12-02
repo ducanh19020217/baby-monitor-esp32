@@ -13,7 +13,7 @@
 | Dỗ bé tự động | Nghe khóc thì bật đèn 20% và phát nhạc 10 phút. Còn khóc thì kéo dài tối đa 25 phút rồi nghỉ 5 phút. Phát 2 phút lại nhỏ dần để nghe 12 giây |
 | Đèn ngủ | LED COB vàng ấm, sáng dần, chỉnh 1–100% (công suất LED giới hạn 40%), tự tắt sau 60 phút (đổi được) |
 | Âm thanh | 3 tiếng có sẵn (white noise, ồn trầm, hộp nhạc) và 2 bài tải lên, tổng khoảng 8 phút. Nhạc nhỏ dần trước khi tắt |
-| Chạm hột bơ | 1 lần: đèn. 2 lần: nhạc. Giữ: chỉnh sáng |
+| Chạm dấu trên hông đế | 1 lần: đèn. 2 lần: nhạc. Giữ: chỉnh sáng |
 | Màn hình số | Hiện nhiệt độ rồi độ ẩm khi chạm, hoặc luôn hiện mờ |
 | Cảm biến | SHT30 trong vỏ hột bơ, kẹp trên dây nguồn để tránh nhiệt của mạch; bù nhiệt độ trên web hoặc app |
 | Điều khiển | Trang web trong nhà, app Blynk, nạp code qua WiFi (OTA) |
@@ -32,7 +32,7 @@ Mất Internet thì đèn, nhạc và nghe khóc vẫn chạy, chỉ không có 
 | Nhiệt độ, độ ẩm | SHT30 (GY-SHT30-D) |
 | Đèn | LED COB 5V 3000K + module MOSFET kép 15A (HW-517) |
 | Màn hình | TM1637 4 số |
-| Chạm | Vòng đồng trong hột, dùng chân cảm ứng của ESP32 |
+| Chạm | Miếng đồng trong vách đế, sau dấu khắc; dùng chân cảm ứng của ESP32 |
 | Nguồn | USB-C 5V từ 2A, cầu chì 1A cho nhánh đèn và loa |
 
 Khoảng **655.000đ** kể cả bộ hàn và đồng hồ đo, chưa gồm in 3D. Vỏ 104 × 98 × 139mm, 13 chi tiết, khoảng 154g, in 2 loại nhựa (trong và đục) rồi sơn.

@@ -119,7 +119,7 @@ select{font:16px "Be Vietnam Pro",sans-serif;min-height:40px;border-radius:10px;
 <text id="clock" x="724" y="58" text-anchor="end" fill="#dfe6ff" font-size="24" font-weight="600">02:00:00</text>
 </svg>
 </div>
-<p class="hint">Bấm vào hột: 1 lần là đèn, 2 lần là nhạc, giữ 1 giây để chỉnh sáng. Nút đỏ là nút phụ (thật ra ở sau đế), giữ chỉ để xem số. Các mốc thời gian lấy từ firmware; độ sáng và độ trễ nghe khóc (7 giây) là ước lượng.</p></div>
+<p class="hint">Bấm vào hột (thay cho dấu chạm thật ở hông phải đế): 1 lần là đèn, 2 lần là nhạc, giữ 1 giây để chỉnh sáng. Nút đỏ là nút phụ (thật ra ở sau đế), giữ chỉ để xem số. Các mốc thời gian lấy từ firmware; độ sáng và độ trễ nghe khóc (7 giây) là ước lượng.</p></div>
 <div class="side">
 <div class="row"><button class="cry" id="bCry" aria-pressed="false">Cho bé khóc</button><button id="bReset">Làm lại</button></div>
 <div class="row"><button id="bLight" aria-pressed="false">Đèn</button><button id="bMusic" aria-pressed="false">Nhạc</button><button id="bSoothe" aria-pressed="false">Dỗ bé</button><button id="bAuto" aria-pressed="true">Tự động</button><button id="bAlways" aria-pressed="false">Luôn hiện số</button></div>
@@ -288,7 +288,7 @@ const WI=[
 ['26','Mic SCK','GPIO 11',Y,4,'mic','M760 350V560',[760,410]],
 ['27','Mic WS','GPIO 12',C,4,'mic','M805 350V560',[805,450]],
 ['28','Mic SD','GPIO 13',G,4,'mic','M850 350V560',[850,410]],
-['22','Vòng đồng trong hột','GPIO 1',O,5,'tch','M1120 345V560',[1120,450]],
+['22','Miếng đồng trong vách đế','GPIO 1',O,5,'tch','M1120 345V560',[1120,450]],
 ['29','TM1637 VCC','Điểm C',R,6,'pw','M627 420V125H948V100',[627,385]],
 ['30','TM1637 GND','Điểm D',K,6,'pw','M665 420V150H720V100',[665,400]],
 ['31','TM1637 CLK','GPIO 14',Y,6,'dsp','M580 490V560',[580,525]],
@@ -300,7 +300,7 @@ const ST=[['Tất cả','Toàn bộ dây. Bấm vào một dây hoặc một dò
 ['2. Loa','Cắm nguồn 5V qua cầu chì, MAX98357A và loa. Bấm Nhạc để thử.'],
 ['3. Đèn','Cắm MOSFET, tụ và LED. Bấm Đèn để thử.'],
 ['4. Mic','Cắm mic. Vỗ tay, số dB trên trang web phải tăng.'],
-['5. Chạm','Cắm dây vòng đồng. Không để tay gần hột lúc cấp điện.'],
+['5. Chạm','Cắm dây miếng đồng. Không để tay gần dấu chạm lúc cấp điện.'],
 ['6. Số, nút','Cắm màn hình TM1637 và nút phụ. Ấn nút: số hiện nhiệt độ rồi độ ẩm. Hiện ---- là SHT30 chưa đọc được.']];
 const box=(x,y,w,h,t,top,bot,cls='box')=>`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${t}</text>`+top.map(([a,b])=>`<circle cx="${a}" cy="${y}" r="5" fill="${Y}"/><text class="pin" x="${a}" y="${y+20}" text-anchor="middle">${b}</text>`).join('')+bot.map(([a,b])=>`<circle cx="${a}" cy="${y+h}" r="5" fill="${Y}"/><text class="pin" x="${a}" y="${y+h-9}" text-anchor="middle">${b}</text>`).join('');
 let parts=box(160,250,180,100,'MAX98357A',[[220,'VIN'],[290,'GND']],[[190,'BCLK'],[230,'LRC'],[270,'DIN'],[310,'SD']])

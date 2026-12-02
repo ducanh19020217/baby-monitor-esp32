@@ -85,7 +85,7 @@ Chân GAIN để trống.
 ### Chạm
 | # | Từ | Tới | Hai đầu dây |
 |:-:|---|---|---|
-| 22 | Vòng đồng trong hột | GPIO **1** | Hàn – cái |
+| 22 | Miếng đồng trong vách đế (sau dấu chạm) | GPIO **1** | Hàn – cái |
 
 ### Mic INMP441
 | # | INMP441 | Tới | Hai đầu dây |
@@ -115,10 +115,13 @@ Loại TM1637 có dấu `:` hiện nhiệt độ dạng `27:5C`, nghĩa là 27,5
 
 **LED COB.** Không quấn xoắn quanh trụ (cong quá gắt). Cắt 4 đoạn khoảng 50mm, **chỉ cắt đúng vạch cắt**, dán đứng quanh trụ. Nối **song song**: mọi (+) về dây 16, mọi (−) về dây 17. Thử sáng từng đoạn trước khi dán. Dây 16, 17 luồn trong lòng trụ xuống đế. Trong đèn, LED ấm là bình thường; nóng rát tay thì rút điện.
 
-**Vòng chạm.** Dán thành vòng **trên mặt cong bên trong hột**, thêm vài sợi đồng mảnh vắt ngang để chạm giữa hột cũng nhận mà vẫn lọt sáng. Dán sát vào nhựa.
-- Băng **đồng**: hàn dây vào băng **trước khi dán**, vì nhựa in chảy khi gặp tay hàn. Thêm sợi ngang cũng phải chạm đồng với vòng (keo thường không dẫn điện, nên chấm thiếc chỗ giao).
-- Giấy **bạc** (nhôm): không hàn được bằng thiếc thường; kẹp đầu dây tuốt dưới lớp bạc gập đôi rồi dán chặt.
-- Dây 22 ngắn nhất có thể, tách khỏi dây LED và loa. Đầu cái ở GPIO 1 để tháo thân đèn ra được.
+**Miếng chạm trên đế.** Chỗ chạm là dấu khắc chìm (vòng tròn có chấm) trên **hông phải đế**, nhìn từ phía trước. Miếng đồng dán vào **hốc lõm 19 × 19mm ở mặt trong vách đế, ngay sau dấu**; đế đục và có sơn nên không lộ. Ở hốc, vách chỉ còn 1,2mm (chỗ khác 2mm) nên chạm nhạy hơn; vách gần như mặt trụ đứng nên băng dán phẳng, không nhăn. Xem nút "Băng đồng chạm" trong `xem_thiet_ke.html`.
+1. Cắt miếng băng đồng **18 × 18mm**. Hàn dây 22 vào một góc **trước khi dán** (nhựa in chảy khi gặp tay hàn).
+2. Đặt miếng đồng vào hốc lõm (ngay trên dãy khe thoáng bên phải, cạnh trụ vít giữa hông phải), góc có dây quay xuống. Miết phẳng bằng đầu tăm bông cho đồng áp sát đáy hốc.
+3. Không ấn mạnh vào dấu khắc từ bên ngoài: chỗ đó vách chỉ còn khoảng 0,8mm. Đo từ đầu dây 22 tới mép đồng: gần 0Ω.
+- Miếng đồng không được chạm chân ESP32, cổng USB hay trụ vít. Dây 22 đi vòng qua phía trên ESP32 tới GPIO 1, ngắn nhất có thể, tách xa dây loa và dây LED.
+- Giấy **bạc** (nhôm) cũng được: không hàn được, kẹp đầu dây tuốt dưới lớp bạc gập đôi rồi dán bằng băng keo 2 mặt mỏng.
+- Hột bơ giờ chỉ để phát sáng, không cần dán gì bên trong.
 
 **Dây cảm biến.** Làm đúng thứ tự, vì đầu cái phải qua lỗ trước khi nối:
 1. Lấy 4 dây cái–cái còn dính liền, luồn một cụm 4 đầu cái qua **lỗ đuôi `pod`**, cắm vào SHT30, kéo lại, chip quay về phía nắp có khe, đậy `pod_lid`. (Cắt đầu kia để luồn cho dễ.)
@@ -152,14 +155,14 @@ Làm ngoài bàn, **trước khi** lắp vào đế. Đầu dây trần chưa b�
 3. Rút điện, cắm dây 1, rồi MAX98357A + loa. Cấp điện, đo A với B khoảng 4,6–5V. Bấm **Nhạc**.
 4. Rút điện, lắp MOSFET + tụ + LED. Bấm **Đèn**.
 5. Rút điện, cắm mic. Trang web hiện `Mic: ... dB`, vỗ tay thì số phải tăng.
-6. Rút điện, cắm dây chạm. Không để tay gần hột lúc cấp điện vì máy đang lấy mốc.
+6. Rút điện, cắm dây chạm. Không để tay gần dấu chạm trên đế lúc cấp điện vì máy đang lấy mốc.
 7. Rút điện, cắm màn hình và nút. Chạm hột hoặc ấn nút: số hiện nhiệt độ rồi độ ẩm, đèn đổi trạng thái. Hiện `----` là SHT30 chưa đọc được.
 
 Có mùi khét, linh kiện nóng rát hoặc ESP32 tự khởi động lại: **rút điện ngay**, xem lại dây 1–8 và các mối hàn A, B.
 
 **Chạm không nhạy hoặc tự bật:** đổi `TOUCH_DEBUG` thành `true`, xem phần trăm lúc chạm và không chạm. Đặt `TOUCH_ON` khoảng một nửa mức lúc chạm, `TOUCH_OFF` khoảng một nửa `TOUCH_ON`. Chỉnh lại sau khi đã lắp xong vỏ.
 
-**Chỉnh mic:** phát tiếng trẻ khóc từ điện thoại đặt ở vị trí bé nằm. Không bắt được thì tăng V13, báo nhầm nhiều thì giảm. Đổi `MIC_DEBUG` thành `true` để xem điểm; trên 1,0 hai lần cách nhau ít nhất 3 giây là kích hoạt.
+**Chỉnh mic:** phát tiếng trẻ khóc từ điện thoại đặt ở vị trí bé nằm. Không bắt được thì tăng V13, báo nhầm nhiều thì giảm. Đổi `MIC_DEBUG` thành `true` để xem điểm; vượt `CRY_THRESHOLD` (trong `cry_model.h`, hiện 2,0) hai lần cách nhau ít nhất 3 giây là kích hoạt.
 
 ## 6. Nạp code
 
@@ -219,15 +222,15 @@ Hai lệnh trùng nhau không sao. Trang điều khiển trong nhà: `http://IP/
 |---|---|
 | Chạm 1 lần | Bật/tắt riêng đèn |
 | Chạm 2 lần | Bật/tắt riêng nhạc |
-| Giữ hột từ 1 giây | Chỉnh độ sáng, lần giữ sau đổi chiều |
+| Giữ dấu chạm từ 1 giây | Chỉnh độ sáng, lần giữ sau đổi chiều |
 | Giữ nút phụ từ 1 giây | Chỉ xem số, không đổi đèn |
 
-Chạm 1 lần và 2 lần dùng được trên cả hột và nút phụ. Mỗi thao tác đều hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt.
-Bật đèn bằng chạm không sáng quá 60%; muốn sáng hơn thì giữ hột hoặc chỉnh trên app.
+Chạm 1 lần và 2 lần dùng được trên cả dấu chạm và nút phụ. Mỗi thao tác đều hiện nhiệt độ 5 giây, độ ẩm 5 giây rồi tắt.
+Bật đèn bằng chạm không sáng quá 60%; muốn sáng hơn thì giữ dấu chạm hoặc chỉnh trên app.
 
 - Dỗ bé 10 phút, khóc tiếp thì kéo dài tối đa 25 phút, rồi nghỉ 5 phút.
 - Nhạc phát 2 phút thì nhỏ dần để nghe 12 giây; còn khóc thì dỗ tiếp. Trong lúc nhạc kêu, mic không nghe.
-- Dừng dỗ bé trên app/web: khóa tự động 15 phút. Tắt cả đèn lẫn nhạc trên hột trong lượt dỗ cũng vậy.
+- Dừng dỗ bé trên app/web: khóa tự động 15 phút. Tắt cả đèn lẫn nhạc bằng chạm trong lượt dỗ cũng vậy.
 - Đèn hoặc nhạc bật tay tự tắt sau 60 phút, đổi được trên web hoặc V18.
 - Nhạc nhỏ dần trước khi tự tắt: nhạc bật tay trong 10 phút cuối (không quá 1/3 giờ hẹn), dỗ bé trong 2 phút cuối. Bé khóc lại khi đang dỗ thì to trở lại.
 - Cài đặt thời gian nằm ở đầu `control.h`.
