@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
+#include "cry_model.h"
 
 class CryFeatures {
  public:
@@ -11,6 +12,7 @@ class CryFeatures {
   static const int NF = 10;          // số đặc trưng mỗi khung
   float spl = 0;                     // mức âm ước tính (dB SPL)
   float f[NF];                       // 0 độ tuần hoàn, 1 cao độ 250-700Hz?, 2 độ phẳng phổ, 3..8 dải tần, 9 cao độ chuẩn hóa
+                                     // Đặc trưng phổ chỉ lấy tới 4kHz để huấn luyện được bằng bản ghi 8kHz.
 
   CryFeatures() {
     for (int i = 0; i < N; i++) _win[i] = 0.5f - 0.5f * cosf(2 * PI_ * i / N);
@@ -33,13 +35,13 @@ class CryFeatures {
     memset(_im, 0, sizeof(_im));
     spl = 10 * log10f(e / N + 1e-12f) + 120.0f;    // INMP441: -26 dBFS tại 94 dB SPL
     fft();
-    static const float E[7] = {100, 250, 600, 1200, 2500, 5000, 8000};
+    static const float E[7] = {100, 250, 500, 900, 1500, 2500, 4000};
     float band[6] = {0, 0, 0, 0, 0, 0}, tot = 1e-12f, lg = 0, li = 0; int cnt = 0;
     for (int k = 0; k <= M / 2; k++) {
       float p = _re[k] * _re[k] + _im[k] * _im[k], hz = k * 16000.0f / M;
       for (int b = 0; b < 6; b++) if (hz >= E[b] && hz < E[b + 1]) band[b] += p;
-      tot += p;
-      if (hz >= 250 && hz < 5000) { lg += logf(p + 1e-12f); li += p; cnt++; }
+      if (hz >= 100 && hz < 4000) tot += p;
+      if (hz >= 250 && hz < 4000) { lg += logf(p + 1e-12f); li += p; cnt++; }
       float q = (hz >= 100 && hz < 4000) ? p : 0;  // cho tự tương quan
       _re[k] = q; if (k > 0 && k < M / 2) _re[M - k] = q;
     }
@@ -83,12 +85,12 @@ class CryFeatures {
   float _hp = 0, _px = 0;
 };
 
-// Chấm điểm cửa sổ 4 giây bằng hồi quy logistic, huấn luyện từ ESC-50 (40 đoạn khóc, 460 đoạn khác).
+// Chấm điểm cửa sổ 4 giây bằng hồi quy logistic. Hệ số trong cry_model.h, sinh bởi tools/cry_train.
 // Cần 2 lần vượt ngưỡng cách nhau ít nhất 3 giây mới coi là bé khóc.
 class CryDetector {
  public:
   float minSpl = 58;                 // bỏ qua âm nhỏ hơn mức này
-  float threshold = 1.0f;
+  float threshold = CRY_THRESHOLD;
   float score = -99;                 // điểm gần nhất, để xem khi chỉnh
   float spl() const { return _cf.spl; }
 
@@ -135,8 +137,7 @@ class CryDetector {
     for (int i = 0; i < NF; i++) mean[i] /= n;
     float s0 = sqrtf(fmaxf(0, sq0 / n - mean[0] * mean[0]));
     float s9 = sqrtf(fmaxf(0, sq9 / n - mean[9] * mean[9]));
-    static const float B[15] = {1.0395f, 14.0836f, 2.4432f, 2.3639f, -2.0311f, 0.9129f, 0.3529f, 0.2558f,
-                                0.3393f, 1.0491f, -0.3883f, 19.1945f, 2.9814f, 1.8688f, -18.0052f};
+    const float* B = CRY_B;
     float z = B[14] + B[0] * n / W + B[11] * s0 + B[12] * s9 + B[13] * (mx > 60 ? 60 : mx) / 60.0f;
     for (int i = 0; i < NF; i++) z += B[1 + i] * mean[i];
     return z;

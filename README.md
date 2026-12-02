@@ -58,11 +58,13 @@ baby-monitor-esp32/
 │   │   ├── audio.h                 # Tạo âm thanh có sẵn
 │   │   ├── clip.h                  # Nhạc tải lên (nén ADPCM)
 │   │   ├── cry.h                   # Nhận tiếng khóc
+│   │   ├── cry_model.h             # Hệ số mô hình khóc (sinh bởi tools/cry_train)
 │   │   ├── display.h               # Nội dung màn hình số
 │   │   ├── web_page.h              # Trang điều khiển và tải nhạc
 │   │   ├── partitions.csv          # Chia bộ nhớ 8MB
 │   │   └── secrets.example.h       # Mẫu WiFi, Blynk, khóa LAN, OTA
 │   └── test/test_control.cpp       # Test chạy trên máy tính
+├── tools/cry_train/                # Huấn luyện lại bộ nhận khóc
 ├── docs/
 │   ├── Linh_Kien.md                # Danh sách mua, in 3D, số đo cần lấy
 │   ├── Bang_Noi_Day.md             # Hàn, nối dây, nạp code, Blynk, cách dùng
@@ -99,4 +101,4 @@ cd 3d_case && npm i manifold-3d@3.0.1 && node make_stl.mjs
 
 ## Giấy phép dữ liệu
 
-Mô hình trong `cry.h` được huấn luyện từ bộ dữ liệu ESC-50 (K. J. Piczak, giấy phép CC BY-NC): chỉ dùng phi thương mại.
+Hệ số trong `cry_model.h` được huấn luyện từ: ESC-50 (K. J. Piczak, CC BY-NC), donateacry-corpus và baby_cry_detection (trên GitHub, không ghi giấy phép), LibriSpeech dev-clean (CC BY 4.0). Chỉ dùng cá nhân, phi thương mại. Cách huấn luyện lại: [tools/cry_train/README.md](tools/cry_train/README.md).
